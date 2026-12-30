@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
+
+from rps_bot.config import (
+    ConfigurationError,
+    Settings,
+    load_database_settings,
+    load_settings,
+)
+
+
+def test_settings_loads_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BOT_TOKEN", "123456:TEST_TOKEN")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://rps:secret@localhost:5432/rps")
+    monkeypatch.setenv("LOG_LEVEL", "debug")
+    monkeypatch.setenv("POLLING_TIMEOUT_SECONDS", "15")
+    monkeypatch.setenv("DB_POOL_MIN_SIZE", "2")
+    monkeypatch.setenv("DB_POOL_MAX_SIZE", "4")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.bot_token.get_secret_value() == "123456:TEST_TOKEN"
+    assert settings.database_url.get_secret_value() == (
+        "postgresql://rps:secret@localhost:5432/rps"
+    )
+    assert settings.log_level == "DEBUG"
+    assert settings.polling_timeout_seconds == 15
+    assert settings.db_pool_min_size == 2
+    assert settings.db_pool_max_size == 4
+
+
+def test_load_settings_reads_dotenv(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    for name in (
+        "BOT_TOKEN",
+        "DATABASE_URL",
+        "LOG_LEVEL",
+        "POLLING_TIMEOUT_SECONDS",
+        "DB_POOL_MIN_SIZE",
+        "DB_POOL_MAX_SIZE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text(
+        "BOT_TOKEN=123456:DOTENV_TOKEN\nDATABASE_URL=postgresql://rps:secret@localhost:5432/rps\n",
+        encoding="utf-8",
+    )
+
+    settings = load_settings()
+
+    assert settings.bot_token.get_secret_value() == "123456:DOTENV_TOKEN"
+    assert settings.log_level == "INFO"
+
+
+def test_load_database_settings_does_not_require_bot_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("BOT_TOKEN", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://rps:secret@localhost:5432/rps")
+    monkeypatch.setenv("LOG_LEVEL", "WARNING")
+
+    settings = load_database_settings()
+
+    assert settings.database_url.get_secret_value() == (
+        "postgresql://rps:secret@localhost:5432/rps"
+    )
+    assert settings.log_level == "WARNING"
+
+
+def test_settings_secret_values_include_decoded_and_encoded_password() -> None:
+    settings = Settings(
+        _env_file=None,
+        bot_token="123456:TEST_TOKEN",
+        database_url="postgresql://rps:p%40ss-word@localhost:5432/rps",
+    )
+
+    assert "p@ss-word" in settings.secret_values
+    assert "p%40ss-word" in settings.secret_values
+
+
+def test_settings_uses_documented_defaults() -> None:
+    settings = Settings(
+        _env_file=None,
+        bot_token="123456:TEST_TOKEN",
+        database_url="postgresql://rps:secret@localhost:5432/rps",
+    )
+
+    assert settings.log_level == "INFO"
+    assert settings.polling_timeout_seconds == 20
+    assert settings.db_pool_min_size == 1
+    assert settings.db_pool_max_size == 10
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("bot_token", ""),
+        ("bot_token", "not-a-token"),
+        ("database_url", "sqlite:///tmp/test.db"),
+        ("database_url", "postgresql://localhost"),
+        ("log_level", "VERBOSE"),
+        ("polling_timeout_seconds", "0"),
+        ("db_pool_min_size", "0"),
+        ("db_pool_max_size", "0"),
+    ],
+)
+def test_settings_rejects_invalid_values(field: str, value: str) -> None:
+    values: dict[str, object] = {
+        "bot_token": "123456:TEST_TOKEN",
+        "database_url": "postgresql://rps:secret@localhost:5432/rps",
+    }
+    values[field] = value
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **values)
+
+
+def test_settings_rejects_inverted_pool_bounds() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            bot_token="123456:TEST_TOKEN",
+            database_url="postgresql://rps:secret@localhost:5432/rps",
+            db_pool_min_size=5,
+            db_pool_max_size=2,
+        )
+
+
+def test_settings_repr_hides_secrets() -> None:
+    settings = Settings(
+        _env_file=None,
+        bot_token="123456:TEST_TOKEN",
+        database_url="postgresql://rps:top-secret@localhost:5432/rps",
+    )
+
+    rendered = repr(settings)
+
+    assert "123456:TEST_TOKEN" not in rendered
+    assert "top-secret" not in rendered
+
+
+def test_load_settings_reports_only_field_names(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("BOT_TOKEN", "123456:TEST_TOKEN")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://rps:top-secret@localhost")
+    monkeypatch.delenv("LOG_LEVEL", raising=False)
+
+    with pytest.raises(ConfigurationError) as error:
+        load_settings()
+
+    message = str(error.value)
+    assert "database_url" in message
+    assert "top-secret" not in message

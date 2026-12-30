@@ -1,0 +1,71 @@
+# Local AI agents, tools and internal development history
+/.ai/
+/.opencode/
+/.superpowers/
+/.worktrees/
+/AGENTS.md
+/opencode.json
+/opencode.jsonc
+/DEVELOPMENT_WORKFLOW.md
+/markletto-ui/
+
+# Secrets and local TLS material
+.env
+.env.*
+!.env.example
+.envrc
+/certs/
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python virtual environments and tool caches
+/.venv/
+/venv/
+/env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node and frontend build caches
+/node_modules/
+/.cache/
+
+# Codebase Memory MCP local index cache
+/.cbm-cache/
+
+# Local databases, S3-compatible data, uploads and backups
+/var/
+/data/
+/pgdata/
+/postgres-data/
+/minio-data/
+/s3-data/
+/backups/
+/uploads/
+/media/
+*.sqlite
+*.sqlite3
+
+# Logs, temporary files and local IDE settings
+*.log
+/logs/
+/tmp/
+/.release/
+*.tmp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.code-workspace
+PROJECT_V2.md
