@@ -150,17 +150,17 @@ async def test_stop_command_without_target_stops_single_active_game(
 
         assert any(
             getattr(item, "chat_id", None) == 1
-            and "Игра #A1B2 остановлена." in (getattr(item, "text", None) or "")
+            and getattr(item, "text", None) == "⛔ Игра #A1B2 остановлена"
             for item in requests
         )
         card_edit = last_edit(requests)
         assert card_edit is not None
         assert card_edit.chat_id == CHAT_ID
-        assert "Игра отменена" in (card_edit.text or "")
+        assert "<b>⛔ Игра остановлена</b>" in (card_edit.text or "")
         assert card_edit.reply_markup is None
         stopped = await _get(repository)
         assert stopped.game.status is GameStatus.CANCELLED
-        assert stopped.game.finish_reason is FinishReason.CANCELLED_BY_INITIATOR
+        assert stopped.game.finish_reason is FinishReason.STOPPED_BY_INITIATOR
         outbox = OutboxRepository(database.pool)
         items = await outbox.list_for_game("game-1")
         assert items
@@ -230,7 +230,7 @@ async def test_stop_command_ambiguity_code_and_reply_permissions(
         )
         assert any(
             getattr(item, "chat_id", None) == 2
-            and "только её инициатор" in (getattr(item, "text", None) or "")
+            and getattr(item, "text", None) == "Остановить игру может только её создатель."
             for item in foreign_reply
         )
         assert last_edit(foreign_reply) is None
@@ -287,14 +287,14 @@ async def test_failed_start_card_edit_keeps_round_preparing_until_retry(
             data=encode_game_callback(ACTION_START, "game-1"),
             record=lobby,
         )
-        assert answer_callback(started).text == "Игра запущена."
+        assert answer_callback(started).text is None
 
         preparing = await _get(repository)
         assert preparing.game.status is GameStatus.IN_PROGRESS
         assert preparing.game.current_round is not None
         assert preparing.game.current_round.status is RoundStatus.PREPARING
         assert preparing.game.current_round.deadline_at is None
-        assert preparing.version == 7
+        assert preparing.version == 5
 
         outbox = OutboxRepository(database.pool)
         pending = [
@@ -331,11 +331,11 @@ async def test_failed_start_card_edit_keeps_round_preparing_until_retry(
         assert active.game.current_round is not None
         assert active.game.current_round.status is RoundStatus.ACTIVE
         assert active.game.current_round.deadline_at is not None
-        assert active.version == 8
+        assert active.version == 6
         assert all(item.status == "sent" for item in await outbox.list_for_game("game-1"))
         last = last_edit(session.requests)
         assert last is not None
-        assert "Игра #A1B2 · Раунд 1" in (last.text or "")
+        assert "🎮 <b>Раунд 1</b> · <code>#A1B2</code>" in (last.text or "")
         assert last.reply_markup is not None
     finally:
         await database.close()
@@ -383,7 +383,7 @@ async def test_handler_rate_limit_reschedules_outbox_with_telegram_pause(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(voted).text == "Ваш выбор принят: ✊ Камень."
+        assert answer_callback(voted).text == "🎯 Твой выбор принят · ✊ Камень"
         current = await _get(repository)
         assert current.game.current_round is not None
         assert len(current.game.current_round.choices) == 1
@@ -414,7 +414,7 @@ async def test_handler_rate_limit_reschedules_outbox_with_telegram_pause(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(second).text == "Ваш выбор принят: ✊ Камень."
+        assert answer_callback(second).text == "🎯 Твой выбор принят · ✊ Камень"
         assert edit_messages(second) == []
         assert len(edit_messages(session.requests)) == edits_before
         drawn = await _get(repository)
@@ -446,8 +446,8 @@ async def test_handler_rate_limit_reschedules_outbox_with_telegram_pause(
         assert await worker.run_once() >= 1
         refreshed = last_edit(session.requests)
         assert refreshed is not None
-        assert "Игра #A1B2 · Раунд 2" in (refreshed.text or "")
-        assert "Выбор сделали: 0/2" in (refreshed.text or "")
+        assert "🎮 <b>Раунд 2</b> · <code>#A1B2</code>" in (refreshed.text or "")
+        assert "🎯 <b>Сделали выбор 0/2</b>" in (refreshed.text or "")
         active_round = await _get(repository)
         assert active_round.game.current_round is not None
         assert active_round.game.current_round.status is RoundStatus.ACTIVE
@@ -487,7 +487,7 @@ async def test_failed_final_edit_is_retried_from_outbox(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(first_vote).text == "Ваш выбор принят: ✊ Камень."
+        assert answer_callback(first_vote).text == "🎯 Твой выбор принят · ✊ Камень"
         record = await _get(repository)
 
         session.edit_failures.append(RuntimeError("network"))
@@ -505,7 +505,7 @@ async def test_failed_final_edit_is_retried_from_outbox(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(final_vote).text == "Ваш выбор принят: ✌️ Ножницы."
+        assert answer_callback(final_vote).text == "🎯 Твой выбор принят · ✌️ Ножницы"
         finished = await _get(repository)
         assert finished.game.status is GameStatus.FINISHED
         outbox = OutboxRepository(database.pool)
@@ -537,8 +537,7 @@ async def test_failed_final_edit_is_retried_from_outbox(
         assert len(edit_messages(session.requests)) == edits_before + 1
         retried_card = last_edit(session.requests)
         assert retried_card is not None
-        assert "Игра #A1B2 завершена" in (retried_card.text or "")
-        assert "Победитель: Alice" in (retried_card.text or "")
+        assert "🏆 <b>Победитель · Alice</b>" in (retried_card.text or "")
         assert all(item.status == "sent" for item in await outbox.list_for_game("game-1"))
         assert len(group_send_messages(session.requests)) == 1
     finally:
@@ -594,12 +593,14 @@ async def test_private_confirmation_edit_failure_still_updates_public_card(
             message_id=private_message_id,
             thread_id=None,
         )
-        assert answer_callback(confirmed).text == "Сдача подтверждена."
+        assert (
+            answer_callback(confirmed).text == "🏳️ Ты сдался. Тебе засчитано техническое поражение."
+        )
         edits = edit_messages(confirmed)
         assert len(edits) == 2
         assert edits[0].chat_id == 2
         assert edits[-1].chat_id == CHAT_ID
-        assert "❌ Bob (техническое поражение: сдался)" in (edits[-1].text or "")
+        assert "🏳️ Bob · сдача" in (edits[-1].text or "")
         record = await _get(repository)
         assert record.game.get_player(2).status is PlayerStatus.FORFEIT
         outbox = OutboxRepository(database.pool)

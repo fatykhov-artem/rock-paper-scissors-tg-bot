@@ -112,7 +112,7 @@ async def test_group_rematch_after_cleanup_permissions_and_independent_lobby(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(denied).text == "Реванш может запустить только инициатор игры."
+        assert answer_callback(denied).text == "Реванш запускает создатель прошлой игры."
         assert last_edit(denied) is None
         assert not any(isinstance(item, SendMessage) for item in denied)
         assert await repository.get("game-2") is None
@@ -128,16 +128,16 @@ async def test_group_rematch_after_cleanup_permissions_and_independent_lobby(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(rematch).text == "Реванш создан."
+        assert answer_callback(rematch).text == "🔄 Реванш создан!"
         new_card = next(
             item for item in rematch if isinstance(item, SendMessage) and item.chat_id == CHAT_ID
         )
-        assert "Лобби #C3D4" in (new_card.text or "")
-        assert "Игроки: 1/3" in (new_card.text or "")
-        assert "Alice (инициатор)" in (new_card.text or "")
+        assert "<code>#C3D4</code>" in (new_card.text or "")
+        assert "👥 <b>Игроки 1/3</b>" in (new_card.text or "")
+        assert "👑 <b>Alice</b>" in (new_card.text or "")
         assert "Bob" not in (new_card.text or "")
-        assert "🏆 Один победитель" in (new_card.text or "")
-        assert "1 минута" in (new_card.text or "")
+        assert "<b>🏆 Один победитель</b>" in (new_card.text or "")
+        assert "⏱ <i>На раунд</i> <b>1 мин</b>" in (new_card.text or "")
         created = await _get(repository, "game-2")
         assert created.game.status is GameStatus.LOBBY
         assert created.game.game_type is GameType.GROUP
@@ -165,7 +165,7 @@ async def test_group_rematch_after_cleanup_permissions_and_independent_lobby(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(joined).text == "Вы присоединились к игре."
+        assert answer_callback(joined).text == "🎮 Ты в игре!"
         lobby = await _get(repository, "game-2")
         assert [player.user_id for player in lobby.game.players] == [1, 2]
         started = await click_game_callback(
@@ -178,7 +178,7 @@ async def test_group_rematch_after_cleanup_permissions_and_independent_lobby(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(started).text == "Игра запущена."
+        assert answer_callback(started).text is None
         rematch_active = await _get(repository, "game-2")
         assert rematch_active.game.status is GameStatus.IN_PROGRESS
         assert rematch_active.game.current_round is not None
@@ -204,7 +204,7 @@ async def test_group_rematch_after_cleanup_permissions_and_independent_lobby(
             name="Alice",
         )
         assert (
-            answer_callback(cancelled_click).text == "Реванш доступен только для завершённой игры."
+            answer_callback(cancelled_click).text == "Реванш можно начать после завершения партии."
         )
         assert not any(isinstance(item, SendMessage) for item in cancelled_click)
         assert await repository.get("game-4") is None
@@ -262,7 +262,9 @@ async def test_rematch_send_or_confirm_failure_cleans_creating_game(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(send_failed).text == "Не удалось отправить карточку реванша."
+        assert "Не удалось отправить карточку реванша" in answer_callback(send_failed).text
+        assert "Код ошибки" not in answer_callback(send_failed).text
+        assert "🔎 RPS-" in answer_callback(send_failed).text
         assert await repository.get("game-1") is None
         assert (await _get(repository, "old-group")).game.status is GameStatus.FINISHED
 
@@ -283,7 +285,7 @@ async def test_rematch_send_or_confirm_failure_cleans_creating_game(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(confirm_failed).text == "Не удалось сохранить карточку реванша."
+        assert "Не удалось сохранить отправленную карточку" in answer_callback(confirm_failed).text
         assert await repository.get("game-2") is None
         assert (await _get(repository, "old-group")).game.status is GameStatus.FINISHED
 
@@ -303,7 +305,7 @@ async def test_rematch_send_or_confirm_failure_cleans_creating_game(
             user_id=1,
             name="Alice",
         )
-        assert "Не удалось подтвердить отправку карточки" in answer_callback(uncertain).text
+        assert "Отправка карточки не подтверждена" in answer_callback(uncertain).text
         uncertain_record = await repository.get("game-3")
         assert uncertain_record is not None
         assert uncertain_record.game.status is GameStatus.CREATING
@@ -365,7 +367,7 @@ async def test_group_rematch_uses_current_limit_and_duel_rematch_reinvites_oppon
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(group_rematch).text == "Реванш создан."
+        assert answer_callback(group_rematch).text == "🔄 Реванш создан!"
         new_group = await _get(repository, "game-1")
         assert new_group.game.status is GameStatus.LOBBY
         assert new_group.game.max_players == 5
@@ -425,7 +427,7 @@ async def test_group_rematch_uses_current_limit_and_duel_rematch_reinvites_oppon
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(denied).text == "Реванш может запустить только инициатор игры."
+        assert answer_callback(denied).text == "Реванш запускает создатель прошлой игры."
         assert await repository.get("duel-2") is None
 
         duel_rematch = await click_game_callback(
@@ -438,15 +440,15 @@ async def test_group_rematch_uses_current_limit_and_duel_rematch_reinvites_oppon
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(duel_rematch).text == "Реванш создан."
+        assert answer_callback(duel_rematch).text == "🔄 Реванш создан!"
         new_duel_card = next(
             item
             for item in duel_rematch
             if isinstance(item, SendMessage) and item.chat_id == CHAT_ID
         )
-        assert "Вызов на дуэль #D3D4" in (new_duel_card.text or "")
-        assert "Кто вызывает: Alice" in (new_duel_card.text or "")
-        assert "Кого вызывает: Bob" in (new_duel_card.text or "")
+        assert "⚔️ <b>Вызов на дуэль!</b>" in (new_duel_card.text or "")
+        assert "<code>#D3D4</code>" in (new_duel_card.text or "")
+        assert "<b>Bob</b>, тебя вызывает <b>Alice</b>!" in (new_duel_card.text or "")
         new_duel = await _get(repository, "duel-2")
         assert new_duel.game.status is GameStatus.DUEL_PENDING
         assert new_duel.game.game_type is GameType.DUEL
@@ -470,7 +472,7 @@ async def test_group_rematch_uses_current_limit_and_duel_rematch_reinvites_oppon
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(accepted).text == "Вызов принят. Дуэль началась."
+        assert answer_callback(accepted).text == "⚔️ Вызов принят! Начинаем дуэль."
         started = await _get(repository, "duel-2")
         assert started.game.status is GameStatus.IN_PROGRESS
         assert started.game.current_round is not None

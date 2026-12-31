@@ -49,8 +49,7 @@ async def test_stale_outbox_row_cannot_overwrite_latest_final_card(
         assert await worker.run_once() >= 1
         final_edit = last_edit(session.requests)
         assert final_edit is not None
-        assert "Игра #A1B2 завершена" in (final_edit.text or "")
-        assert "Победитель: Alice" in (final_edit.text or "")
+        assert "🏆 <b>Победитель · Alice</b>" in (final_edit.text or "")
         assert "Игра #A1B2 · Раунд" not in (final_edit.text or "")
         edits_before = len(session.requests)
 
@@ -63,8 +62,7 @@ async def test_stale_outbox_row_cannot_overwrite_latest_final_card(
         stale_edit = last_edit(session.requests)
         assert stale_edit is not None
         assert len(session.requests) > edits_before
-        assert "Игра #A1B2 завершена" in (stale_edit.text or "")
-        assert "Победитель: Alice" in (stale_edit.text or "")
+        assert "🏆 <b>Победитель · Alice</b>" in (stale_edit.text or "")
         assert "Игра #A1B2 · Раунд" not in (stale_edit.text or "")
         assert stale_edit.reply_markup is not None
     finally:

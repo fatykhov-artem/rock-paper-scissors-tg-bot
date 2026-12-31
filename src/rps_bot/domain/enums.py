@@ -65,6 +65,8 @@ class FinishReason(StrEnum):
     NO_ELIGIBLE_PLAYERS = "no_eligible_players"
     NO_PRIMARY_RESULT = "no_primary_result"
     CANCELLED_BY_INITIATOR = "cancelled_by_initiator"
+    INVITATION_WITHDRAWN = "invitation_withdrawn"
+    STOPPED_BY_INITIATOR = "stopped_by_initiator"
     INACTIVITY = "inactivity"
     SYSTEM_FAILURE = "system_failure"
 

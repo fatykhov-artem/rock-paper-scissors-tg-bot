@@ -83,7 +83,7 @@ async def test_final_vote_and_stop_race_has_one_serialized_terminal_step(
         assert len(successes) == 1
         assert len(errors) == 1
         assert final is not None
-        assert final.version == 10
+        assert final.version == 8
         assert final.game.status in {GameStatus.FINISHED, GameStatus.CANCELLED}
         assert len(final.game.rounds) == 1
         if final.game.status is GameStatus.FINISHED:
@@ -91,7 +91,7 @@ async def test_final_vote_and_stop_race_has_one_serialized_terminal_step(
             assert final.game.result_kind is ResultKind.NORMAL
             assert final.game.finish_reason is FinishReason.NORMAL
         else:
-            assert final.game.finish_reason is FinishReason.CANCELLED_BY_INITIATOR
+            assert final.game.finish_reason is FinishReason.STOPPED_BY_INITIATOR
             assert final.game.result_user_id is None
     finally:
         await database.close()
@@ -125,7 +125,7 @@ async def test_vote_and_surrender_race_has_one_result_without_duplicates(
 
         assert all(isinstance(item, TransitionResult) and item.changed for item in outcomes)
         assert final is not None
-        assert final.version == 12
+        assert final.version == 10
         assert final.game.status is GameStatus.FINISHED
         assert final.game.result_user_id == 1
         assert final.game.result_kind is ResultKind.NORMAL
@@ -213,11 +213,10 @@ async def test_concurrent_card_delivery_cannot_overwrite_final_projection(
         edits = [item for item in session.requests if isinstance(item, EditMessageText)]
         assert len(edits) >= 2
         final_card = edits[-1]
-        assert "Игра #A1B2 завершена" in (final_card.text or "")
-        assert "Победитель: Alice" in (final_card.text or "")
+        assert "🏆 <b>Победитель · Alice</b>" in (final_card.text or "")
         assert final_card.reply_markup is not None
         buttons = [button.text for row in final_card.reply_markup.inline_keyboard for button in row]
-        assert "Реванш" in buttons
+        assert "🔄 Реванш" in buttons
     finally:
         session.release_edit.set()
         await database.close()

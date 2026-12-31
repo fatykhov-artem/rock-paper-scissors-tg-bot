@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import html
 import logging
 import time
 from collections import defaultdict
@@ -12,10 +11,17 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 
 from rps_bot.application.game_service import GameService
+from rps_bot.application.language_service import LanguageService
 from rps_bot.domain.enums import GameStatus, GameType, RoundStatus
+from rps_bot.i18n import DEFAULT_LANGUAGE, N_, current_language, use_language
 from rps_bot.infrastructure.repository_models import GameRecord, OutboxItem
 from rps_bot.infrastructure.task_repository import OutboxRepository
 from rps_bot.observability import MetricsRegistry, error_code, log_event
+from rps_bot.telegram.error_reporting import (
+    incident_for_card_render,
+    log_incident,
+    render_user_error,
+)
 from rps_bot.telegram.game_views import render_game_card
 
 logger = logging.getLogger(__name__)
@@ -27,10 +33,23 @@ def _backoff_seconds(attempts: int, max_seconds: int = _RETRY_MAX_SECONDS) -> in
     return int(min(2 ** max(attempts + 1, 1), max_seconds))
 
 
-async def edit_game_card(bot: Bot, record: GameRecord) -> bool:
+async def edit_game_card(
+    bot: Bot,
+    record: GameRecord,
+    language_service: LanguageService | None = None,
+) -> bool:
     if record.message_id is None:
         return False
-    card = render_game_card(record)
+    language = (
+        await language_service.resolve_chat_language(
+            record.chat_id,
+            fallback=DEFAULT_LANGUAGE,
+        )
+        if language_service is not None
+        else current_language()
+    )
+    with use_language(language):
+        card = render_game_card(record)
     try:
         await bot.edit_message_text(
             chat_id=record.chat_id,
@@ -54,13 +73,16 @@ class GameCardPublisher:
         *,
         metrics: MetricsRegistry | None = None,
         max_backoff_seconds: int = _RETRY_MAX_SECONDS,
+        language_service: LanguageService | None = None,
     ) -> None:
         self._bot = bot
         self._service = game_service
         self._outbox = outbox_repository
         self._metrics = metrics
         self._max_backoff = max_backoff_seconds
+        self._language_service = language_service
         self._locks: dict[str, asyncio.Lock] = {}
+        self._logger = logger
 
     def _lock_for(self, game_id: str) -> asyncio.Lock:
         return self._locks.setdefault(game_id, asyncio.Lock())
@@ -79,7 +101,11 @@ class GameCardPublisher:
     async def _edit_record(self, record: GameRecord) -> bool:
         started = time.monotonic()
         try:
-            return await edit_game_card(self._bot, record)
+            return await edit_game_card(
+                self._bot,
+                record,
+                language_service=self._language_service,
+            )
         finally:
             self._observe("card_edit_duration_seconds", time.monotonic() - started)
 
@@ -105,7 +131,10 @@ class GameCardPublisher:
                 return record
             activated = await self._service.ensure_round_active(game_id)
             latest = await self._service.get_game(game_id) or activated.record
-            if latest.game.status is not GameStatus.IN_PROGRESS:
+            latest_round = latest.game.current_round
+            if latest.game.status is not GameStatus.IN_PROGRESS or (
+                latest_round is not None and latest_round.status is RoundStatus.ACTIVE
+            ):
                 await self._edit_record(latest)
             return latest
         await self._edit_record(record)
@@ -262,12 +291,37 @@ class GameCardPublisher:
                 return None
 
     async def notify_uncertain_creating_failed(self, record: GameRecord) -> None:
-        code = html.escape(record.public_code, quote=False)
-        command = "/duel" if record.game.game_type is GameType.DUEL else "/game"
-        text = (
-            f"Не удалось подтвердить создание карточки игры #{code}. "
-            f"Игра закрыта без результата. Создайте новую командой {command}."
+        chat_language = (
+            await self._language_service.resolve_chat_language(
+                record.chat_id,
+                fallback=DEFAULT_LANGUAGE,
+            )
+            if self._language_service is not None
+            else current_language()
         )
+        user_language = (
+            await self._language_service.resolve_user_language(
+                record.game.initiator_id,
+                fallback=chat_language,
+            )
+            if self._language_service is not None
+            else chat_language
+        )
+        with use_language(user_language):
+            reason = (
+                N_("Could not confirm the card was sent. Reply /duel to your opponent's message.")
+                if record.game.game_type is GameType.DUEL
+                else N_("Could not confirm the card was sent. Start a new game with /game.")
+            )
+            incident = incident_for_card_render(
+                record,
+                action="initial_card_send",
+                status="unknown",
+                summary=N_("Game not created"),
+                next_step=reason,
+            )
+            log_incident(self._logger, incident, event_type="card.creation_failed")
+            text = render_user_error(incident, code=record.public_code)
         try:
             await self._bot.send_message(
                 chat_id=record.game.initiator_id,

@@ -103,13 +103,15 @@ async def test_worker_expires_timed_round_without_votes(migrated_database: str) 
         edit = edits[0]
         assert edit.chat_id == CHAT_ID
         assert edit.message_id == CARD_MESSAGE_ID
-        assert "Игра #A1B2 завершена" in (edit.text or "")
-        assert "Основной проигравший не определён." in (edit.text or "")
-        assert "Технические поражения:" in (edit.text or "")
-        assert "время истекло" in (edit.text or "")
+        assert "🏁 <b>Проигравший не определён</b>" in (edit.text or "")
+        assert "Никто не успел сделать ход" in (edit.text or "")
+        assert "⚠️ <b>Технические поражения</b>" in (edit.text or "")
+        assert "⌛ Время вышло" in (edit.text or "")
         assert edit.reply_markup is not None
         assert any(
-            button.text == "Реванш" for row in edit.reply_markup.inline_keyboard for button in row
+            button.text == "🔄 Реванш"
+            for row in edit.reply_markup.inline_keyboard
+            for button in row
         )
         assert not any(isinstance(item, SendMessage) for item in session.requests)
 
@@ -171,7 +173,7 @@ async def test_worker_reschedules_failed_card_delivery_and_retries(
         assert await worker.run_once() >= 1
         assert all(item.status == "sent" for item in await outbox.list_for_game("game-1"))
         final_card = _edits(session.requests)[-1]
-        assert "Игра #A1B2 завершена" in (final_card.text or "")
+        assert "🏁 <b>Проигравший не определён</b>" in (final_card.text or "")
     finally:
         await database.close()
 
@@ -256,8 +258,9 @@ async def test_worker_respects_retry_after_for_preparing_round_delivery(
         assert active.game.current_round.status is RoundStatus.ACTIVE
         assert active.game.current_round.deadline_at is not None
         edits = _edits(session.requests)
-        assert len(edits) == 2
-        assert "Игра #A1B2 · Раунд 1" in (edits[-1].text or "")
+        assert len(edits) == 3
+        assert "⏳ Готовим раунд 1" in (edits[1].text or "")
+        assert "🎮 <b>Раунд 1</b> · <code>#A1B2</code>" in (edits[-1].text or "")
         assert edits[-1].reply_markup is not None
         assert all(item.status == "sent" for item in await outbox.list_for_game("game-1"))
     finally:
@@ -340,9 +343,9 @@ async def test_worker_preparing_fallback_persists_rate_limit_pause(
         assert active.game.current_round is not None
         assert active.game.current_round.status is RoundStatus.ACTIVE
         assert active.game.current_round.deadline_at is not None
-        assert len(_edits(session.requests)) == edits_before + 1
+        assert len(_edits(session.requests)) == edits_before + 2
         final_card = _edits(session.requests)[-1]
-        assert "Игра #A1B2 · Раунд 1" in (final_card.text or "")
+        assert "🎮 <b>Раунд 1</b> · <code>#A1B2</code>" in (final_card.text or "")
         assert final_card.reply_markup is not None
         assert all(item.status == "sent" for item in await outbox.list_for_game("game-1"))
     finally:
@@ -392,12 +395,13 @@ async def test_worker_draw_creates_and_activates_next_round(migrated_database: s
         assert record.game.get_player(3).forfeit_reason is ForfeitReason.TIMEOUT
 
         edits = _edits(session.requests)
-        assert len(edits) == 1
-        active_card = edits[0]
-        assert "Игра #A1B2 · Раунд 2" in (active_card.text or "")
-        assert "Выбор сделали: 0/2" in (active_card.text or "")
-        assert "Предыдущий раунд" in (active_card.text or "")
-        assert "Cara: — (техническое поражение: время истекло)" in (active_card.text or "")
+        assert len(edits) == 2
+        assert "⏳ Готовим раунд 2" in (edits[0].text or "")
+        active_card = edits[-1]
+        assert "🎮 <b>Раунд 2</b> · <code>#A1B2</code>" in (active_card.text or "")
+        assert "🎯 <b>Сделали выбор 0/2</b>" in (active_card.text or "")
+        assert "📋 <b>Итоги раунда 1</b>" in (active_card.text or "")
+        assert "⌛ Cara · время вышло" in (active_card.text or "")
     finally:
         await database.close()
 
@@ -461,8 +465,8 @@ async def test_worker_expires_untimed_game_after_24_hours_without_forfeit(
             )
         edits = _edits(session.requests)
         assert len(edits) == 1
-        assert "Игра истекла" in (edits[0].text or "")
-        assert "Основного результата нет" in (edits[0].text or "")
+        assert "<b>⌛ Игра закрыта</b>" in (edits[0].text or "")
+        assert "За 24 часа никто не сделал ход. Результата нет." in (edits[0].text or "")
         assert edits[0].reply_markup is None
     finally:
         await database.close()
@@ -504,6 +508,7 @@ async def test_worker_expires_abandoned_configuration(migrated_database: str) ->
         assert loaded.game.finish_reason is FinishReason.INACTIVITY
         edits = _edits(session.requests)
         assert len(edits) == 1
-        assert "Игра истекла" in (edits[0].text or "")
+        assert "<b>⌛ Игра закрыта</b>" in (edits[0].text or "")
+        assert "Время настройки вышло. Начни заново командой /game" in (edits[0].text or "")
     finally:
         await database.close()

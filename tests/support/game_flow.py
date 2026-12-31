@@ -13,13 +13,16 @@ from aiogram.methods import (
 from aiogram.types import Update
 
 from rps_bot.application.game_service import GameService
+from rps_bot.application.language_service import LanguageService
 from rps_bot.infrastructure.database import Database
 from rps_bot.infrastructure.game_repository import GameRepository
+from rps_bot.infrastructure.language_repository import LanguageRepository
 from rps_bot.infrastructure.repository_models import GameRecord
 from rps_bot.infrastructure.task_repository import OutboxRepository
 from rps_bot.observability import MetricsRegistry
 from rps_bot.telegram.game_delivery import GameCardPublisher
 from rps_bot.telegram.rate_limits import RateLimiter
+from tests.support.language import seed_russian_language
 from tests.support.storage import connect_repository
 from tests.support.telegram import (
     RecordingSession,
@@ -51,6 +54,7 @@ async def create_game_test_app(
     round_ids: Iterable[str] = ("round-1", "round-2", "round-3"),
     block_edit: bool = False,
     rate_limiter: RateLimiter | None = None,
+    seed_russian: bool = True,
 ) -> tuple[
     Database,
     GameRepository,
@@ -60,6 +64,8 @@ async def create_game_test_app(
     RecordingSession,
 ]:
     database, repository = await connect_repository(database_url)
+    if seed_russian:
+        await seed_russian_language(database.pool)
     service = GameService(
         repository,
         max_players=max_players,
@@ -69,10 +75,12 @@ async def create_game_test_app(
         public_code_factory=SequenceFactory(public_codes),
         round_id_factory=SequenceFactory(round_ids),
     )
+    language_service = LanguageService(LanguageRepository(database.pool))
     session = RecordingSession(block_edit=block_edit)
     bot, dispatcher, session = create_test_bot_and_dispatcher(
         session=session,
         game_service=service,
+        language_service=language_service,
     )
     metrics = MetricsRegistry()
     limiter = rate_limiter or RateLimiter(
@@ -86,6 +94,7 @@ async def create_game_test_app(
         service,
         OutboxRepository(database.pool),
         metrics=metrics,
+        language_service=language_service,
     )
     dispatcher["game_publisher"] = publisher
     dispatcher["metrics"] = metrics

@@ -118,7 +118,7 @@ async def test_parallel_leave_and_join_keep_unique_consistent_lobby(
         record = await _get(repository, "game-1")
         assert record.game.status is GameStatus.LOBBY
         assert [player.user_id for player in record.game.players] == [1, 3]
-        assert record.version == 8
+        assert record.version == 6
         async with database.pool.acquire() as conn:
             count = await conn.fetchval(
                 "SELECT count(*) FROM game_players WHERE game_id = 'game-1'"
@@ -181,7 +181,7 @@ async def test_worker_partial_timeout_resolves_remaining_player(
         final_edit = next(
             item for item in reversed(session.requests) if isinstance(item, EditMessageText)
         )
-        assert "Игра #A1B2 завершена" in (final_edit.text or "")
+        assert "🏆 <b>Техническая победа · Alice</b>" in (final_edit.text or "")
     finally:
         await database.close()
 
@@ -220,7 +220,7 @@ async def test_stop_by_creator_of_another_game_is_rejected(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 2
-            and "только её инициатор" in (item.text or "")
+            and item.text == "Остановить игру может только её создатель."
             for item in blocked
         )
         assert (await _get(repository, "game-1")).game.status is GameStatus.CONFIGURING
@@ -358,7 +358,7 @@ async def test_five_round_game_uses_single_public_message(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(final_vote).text == "Ваш выбор принят: ✌️ Ножницы."
+        assert answer_callback(final_vote).text == "🎯 Твой выбор принят · ✌️ Ножницы"
         finished = await _get(repository, "game-1")
         assert finished.game.status is GameStatus.FINISHED
         assert len(finished.game.rounds) == 5

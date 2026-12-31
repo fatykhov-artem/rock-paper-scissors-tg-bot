@@ -452,7 +452,7 @@ async def test_polling_recovers_pending_inbox_after_restart(
         await _wait_for(lambda: _inbox_processed(inbox, 700))
         await _wait_for(lambda: _get_updates_count(session, minimum=1))
         gets = [item for item in session.requests if isinstance(item, GetUpdates)]
-        assert gets[0].offset == 701
+        assert gets[0].offset is None
         assert await repository.get("game-1") is not None
     finally:
         loop.request_stop()
@@ -461,6 +461,43 @@ async def test_polling_recovers_pending_inbox_after_restart(
 
 
 @pytest.mark.integration
+@pytest.mark.integration
+async def test_polling_preserves_pending_telegram_updates_below_persisted_inbox(
+    migrated_database: str,
+) -> None:
+    lower = make_command_update(
+        update_id=710,
+        command="ping",
+        chat_type="private",
+        chat_id=1,
+        user_id=1,
+    )
+    higher = make_command_update(
+        update_id=711,
+        command="start",
+        chat_type="private",
+        chat_id=1,
+        user_id=1,
+    )
+    session = RecordingSession(pending_updates=[lower])
+    database, _, _, _, inbox, _, loop = await _build_loop(
+        migrated_database,
+        session=session,
+    )
+    await inbox.enqueue(711, higher.model_dump(mode="json"))
+    task = asyncio.create_task(loop.run())
+    try:
+        await _wait_for(lambda: _inbox_processed(inbox, 710))
+        await _wait_for(lambda: _inbox_processed(inbox, 711))
+        gets = [item for item in session.requests if isinstance(item, GetUpdates)]
+        assert gets
+        assert gets[0].offset is None
+    finally:
+        loop.request_stop()
+        await asyncio.wait_for(task, timeout=5)
+        await database.close()
+
+
 async def test_polling_handles_get_updates_rate_limit(
     migrated_database: str,
 ) -> None:
@@ -519,17 +556,17 @@ async def test_polling_handles_database_error_and_recovers(
         session=session,
     )
 
-    original = inbox.max_update_id
+    original = inbox.list_pending
     calls = 0
 
-    async def flaky_max_update_id() -> int | None:
+    async def flaky_list_pending(limit: int = 100) -> list:
         nonlocal calls
         calls += 1
         if calls == 1:
             raise OSError("database temporarily unavailable")
-        return await original()
+        return await original(limit)
 
-    monkeypatch.setattr(inbox, "max_update_id", flaky_max_update_id)
+    monkeypatch.setattr(inbox, "list_pending", flaky_list_pending)
     task = asyncio.create_task(loop.run())
     try:
         await _wait_for(lambda: _inbox_processed(inbox, 900))

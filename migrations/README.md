@@ -13,6 +13,8 @@ Rules:
 - `0001_initial.sql` defines game storage, inbox/outbox, constraints, and indexes.
 - `0002_invited_display_name.sql` stores the invited duel target's display name.
 - `0003_creating_timeout.sql` snapshots the unconfirmed-card creation timeout per game.
+- `0004_invitation_withdrawn.sql` distinguishes a withdrawn duel invitation from a cancelled draft.
+- `0005_language_preferences.sql` stores saved user and chat interface languages.
 
 Apply migrations from the repository root:
 

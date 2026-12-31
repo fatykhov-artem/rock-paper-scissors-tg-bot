@@ -10,11 +10,8 @@ from rps_bot.telegram.game_callbacks import (
     VALUE_WIN,
     encode_game_callback,
 )
-from rps_bot.telegram.handlers.game import (
-    RATE_LIMIT_CREATE_TEXT,
-    RATE_LIMIT_INVALID_TEXT,
-)
 from rps_bot.telegram.rate_limits import RateLimiter
+from rps_bot.telegram.texts import RATE_LIMIT_CREATE_TEXT, RATE_LIMIT_INVALID_TEXT
 from tests.support.domain import T0, cast_votes, group_active
 from tests.support.game_flow import (
     CHAT_ID,
@@ -25,6 +22,7 @@ from tests.support.game_flow import (
     create_game_test_app,
     send_game_command,
 )
+from tests.support.language import russian_text
 from tests.support.storage import make_record
 
 
@@ -57,7 +55,7 @@ async def test_game_creation_rate_limit_is_per_chat_and_user(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and item.text == RATE_LIMIT_CREATE_TEXT
+            and item.text == russian_text(RATE_LIMIT_CREATE_TEXT())
             for item in blocked
         )
         assert await repository.get("game-3") is None
@@ -120,7 +118,7 @@ async def test_duel_and_rematch_share_creation_limit(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and item.text == RATE_LIMIT_CREATE_TEXT
+            and item.text == russian_text(RATE_LIMIT_CREATE_TEXT())
             for item in duel_blocked
         )
         assert await repository.get("game-2") is None
@@ -155,7 +153,7 @@ async def test_duel_and_rematch_share_creation_limit(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(rematch_blocked).text == RATE_LIMIT_CREATE_TEXT
+        assert answer_callback(rematch_blocked).text == russian_text(RATE_LIMIT_CREATE_TEXT())
         assert await repository.get("game-2") is None
         old_after = await repository.get("old-group")
         assert old_after is not None
@@ -191,7 +189,7 @@ async def test_invalid_callback_rate_limit_and_permission_denials_not_counted(
                 user_id=2,
                 name="Bob",
             )
-            assert answer_callback(denied).text == "Настроить игру может только её инициатор."
+            assert answer_callback(denied).text == "Настройки меняет только создатель игры."
         first_invalid = await click_game_callback(
             bot,
             dispatcher,
@@ -202,7 +200,7 @@ async def test_invalid_callback_rate_limit_and_permission_denials_not_counted(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(first_invalid).text == "Некорректная кнопка"
+        assert answer_callback(first_invalid).text == "Кнопка не работает. Открой карточку игры."
         second_invalid = await click_game_callback(
             bot,
             dispatcher,
@@ -213,7 +211,7 @@ async def test_invalid_callback_rate_limit_and_permission_denials_not_counted(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(second_invalid).text == RATE_LIMIT_INVALID_TEXT
+        assert answer_callback(second_invalid).text == russian_text(RATE_LIMIT_INVALID_TEXT())
         current = await repository.get("game-1")
         assert current is not None
         assert current.version == game.version
@@ -249,7 +247,7 @@ async def test_invalid_duel_and_stop_commands_are_rate_limited(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and "Нельзя вызвать самого себя" in (item.text or "")
+            and item.text == "С собой сыграть не получится. Ответь /duel на сообщение друга."
             for item in first_duel
         )
         second_duel = await send_game_command(
@@ -267,7 +265,7 @@ async def test_invalid_duel_and_stop_commands_are_rate_limited(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and item.text == RATE_LIMIT_INVALID_TEXT
+            and item.text == russian_text(RATE_LIMIT_INVALID_TEXT())
             for item in second_duel
         )
 
@@ -282,7 +280,9 @@ async def test_invalid_duel_and_stop_commands_are_rate_limited(
             text="/stop #ZZZZ",
         )
         assert any(
-            isinstance(item, SendMessage) and item.chat_id == 2 and item.text == "Игра не найдена."
+            isinstance(item, SendMessage)
+            and item.chat_id == 2
+            and item.text == "Игра не найдена. Проверь код и тему чата."
             for item in first_stop
         )
         second_stop = await send_game_command(
@@ -298,7 +298,7 @@ async def test_invalid_duel_and_stop_commands_are_rate_limited(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 2
-            and item.text == RATE_LIMIT_INVALID_TEXT
+            and item.text == russian_text(RATE_LIMIT_INVALID_TEXT())
             for item in second_stop
         )
         assert await repository.get("game-1") is None

@@ -9,13 +9,28 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
 from aiogram.methods import (
     AnswerCallbackQuery,
+    DeleteWebhook,
+    EditMessageReplyMarkup,
     EditMessageText,
+    GetChatMember,
     GetMe,
     GetUpdates,
+    GetWebhookInfo,
     SendMessage,
+    SetMyCommands,
+    SetWebhook,
     TelegramMethod,
 )
-from aiogram.types import BotFullInfo, Chat, Message, Update
+from aiogram.types import (
+    BotFullInfo,
+    Chat,
+    ChatMemberAdministrator,
+    ChatMemberMember,
+    Message,
+    Update,
+    User,
+    WebhookInfo,
+)
 
 from rps_bot.telegram.router import create_dispatcher
 
@@ -38,6 +53,11 @@ class RecordingSession(BaseSession):
         self.requests: list[TelegramMethod[Any]] = []
         self.closed = False
         self.get_updates_started = asyncio.Event()
+        self.set_webhook_called = asyncio.Event()
+        self.webhook_info_url = ""
+        self.delete_webhook_result = True
+        self.delete_webhook_failures: list[Exception] = []
+        self.get_webhook_info_failures: list[Exception] = []
         self.send_started = asyncio.Event()
         self.release_send = asyncio.Event()
         self.edit_started = asyncio.Event()
@@ -47,6 +67,7 @@ class RecordingSession(BaseSession):
         self._block_edit = block_edit
         self._next_message_id = 1000
         self.message_ids: list[int] = []
+        self.admin_users: set[tuple[int, int]] = set()
         self.edit_failures: list[Exception] = []
         self.send_failures: list[Exception] = []
         self.get_updates_failures: list[Exception] = []
@@ -116,6 +137,57 @@ class RecordingSession(BaseSession):
                 chat_id=method.chat_id or TEST_CHAT_ID,
                 text=method.text,
             )
+        if isinstance(method, EditMessageReplyMarkup):
+            return self._message(
+                message_id=method.message_id or 1,
+                chat_id=method.chat_id or TEST_CHAT_ID,
+                text=None,
+            )
+        if isinstance(method, GetChatMember):
+            user = User(id=method.user_id, is_bot=False, first_name="User")
+            if (method.chat_id, method.user_id) in self.admin_users:
+                return ChatMemberAdministrator.model_construct(
+                    status="administrator",
+                    user=user,
+                    can_be_edited=False,
+                    is_anonymous=False,
+                    can_manage_chat=True,
+                    can_delete_messages=True,
+                    can_manage_video_chats=True,
+                    can_restrict_members=True,
+                    can_promote_members=False,
+                    can_change_info=False,
+                    can_invite_users=True,
+                    can_post_stories=False,
+                    can_edit_stories=False,
+                    can_delete_stories=False,
+                    can_post_messages=True,
+                    can_edit_messages=True,
+                    can_pin_messages=True,
+                    can_manage_topics=True,
+                    can_manage_direct_messages=False,
+                )
+            return ChatMemberMember.model_construct(status="member", user=user)
+        if isinstance(method, SetMyCommands):
+            return True
+        if isinstance(method, GetWebhookInfo):
+            if self.get_webhook_info_failures:
+                raise self.get_webhook_info_failures.pop(0)
+            return WebhookInfo(
+                url=self.webhook_info_url,
+                has_custom_certificate=False,
+                pending_update_count=0,
+            )
+        if isinstance(method, SetWebhook):
+            self.webhook_info_url = method.url
+            self.set_webhook_called.set()
+            return True
+        if isinstance(method, DeleteWebhook):
+            if self.delete_webhook_failures:
+                raise self.delete_webhook_failures.pop(0)
+            if self.delete_webhook_result:
+                self.webhook_info_url = ""
+            return self.delete_webhook_result
         if isinstance(method, AnswerCallbackQuery):
             return True
         raise AssertionError(f"Unexpected Telegram method: {type(method).__name__}")
@@ -148,10 +220,11 @@ class RecordingSession(BaseSession):
 def create_test_bot_and_dispatcher(
     session: RecordingSession | None = None,
     game_service: object | None = None,
+    language_service: object | None = None,
 ) -> tuple[Bot, Dispatcher, RecordingSession]:
     session = session or RecordingSession()
     bot = Bot(token=TEST_BOT_TOKEN, session=session)
-    return bot, create_dispatcher(game_service), session
+    return bot, create_dispatcher(game_service, language_service), session
 
 
 def make_command_update(
@@ -173,22 +246,26 @@ def make_command_update(
     reply_to_username: str = "test_bot",
     reply_to_is_bot: bool = True,
     reply_to_has_user: bool = True,
+    language_code: str | None = None,
 ) -> Update:
     message_text = text or f"/{command}"
     chat: dict[str, Any] = {"id": chat_id, "type": chat_type}
     if chat_type != "private":
         chat["title"] = "Test <Group>"
 
+    sender: dict[str, Any] = {
+        "id": user_id,
+        "is_bot": False,
+        "first_name": first_name,
+        "last_name": last_name,
+    }
+    if language_code is not None:
+        sender["language_code"] = language_code
     message: dict[str, Any] = {
         "message_id": message_id if message_id is not None else 50 + update_id,
         "date": int(datetime.now(UTC).timestamp()),
         "chat": chat,
-        "from": {
-            "id": user_id,
-            "is_bot": False,
-            "first_name": first_name,
-            "last_name": last_name,
-        },
+        "from": sender,
         "text": message_text,
     }
     if message_thread_id is not None:
@@ -236,15 +313,19 @@ def make_callback_update(
     message_id: int = 777,
     message_thread_id: int | None = None,
     callback_id: str = "callback-1",
+    language_code: str | None = None,
 ) -> Update:
+    sender: dict[str, Any] = {
+        "id": user_id,
+        "is_bot": False,
+        "first_name": first_name,
+        "last_name": last_name,
+    }
+    if language_code is not None:
+        sender["language_code"] = language_code
     callback_query: dict[str, Any] = {
         "id": callback_id,
-        "from": {
-            "id": user_id,
-            "is_bot": False,
-            "first_name": first_name,
-            "last_name": last_name,
-        },
+        "from": sender,
         "chat_instance": "test-chat-instance",
         "data": data,
     }
@@ -273,5 +354,49 @@ def make_callback_update(
         {
             "update_id": update_id,
             "callback_query": callback_query,
+        }
+    )
+
+
+def make_my_chat_member_update(
+    *,
+    update_id: int = 900,
+    chat_id: int = -1001,
+    chat_type: str = "group",
+    actor_id: int = TEST_USER_ID,
+    old_status: str = "left",
+    new_status: str = "member",
+    language_code: str | None = None,
+) -> Update:
+    actor: dict[str, Any] = {
+        "id": actor_id,
+        "is_bot": False,
+        "first_name": "Adder",
+    }
+    if language_code is not None:
+        actor["language_code"] = language_code
+    bot_user = {
+        "id": 42,
+        "is_bot": True,
+        "first_name": "Test",
+        "username": "test_bot",
+    }
+
+    def chat_member(status: str) -> dict[str, Any]:
+        member: dict[str, Any] = {"status": status, "user": bot_user}
+        if status == "kicked":
+            member["until_date"] = 0
+        return member
+
+    return Update.model_validate(
+        {
+            "update_id": update_id,
+            "my_chat_member": {
+                "chat": {"id": chat_id, "type": chat_type, "title": "Group"},
+                "from": actor,
+                "date": int(datetime.now(UTC).timestamp()),
+                "old_chat_member": chat_member(old_status),
+                "new_chat_member": chat_member(new_status),
+            },
         }
     )

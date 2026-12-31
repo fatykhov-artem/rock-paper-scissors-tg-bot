@@ -174,7 +174,7 @@ async def test_group_and_duel_in_same_topic_are_independent(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(group_vote).text == "Ваш выбор принят: ✊ Камень."
+        assert answer_callback(group_vote).text == "🎯 Твой выбор принят · ✊ Камень"
         duel_vote = await click_game_callback(
             bot,
             dispatcher,
@@ -189,7 +189,7 @@ async def test_group_and_duel_in_same_topic_are_independent(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(duel_vote).text == "Ваш выбор принят: ✋ Бумага."
+        assert answer_callback(duel_vote).text == "🎯 Твой выбор принят · ✋ Бумага"
 
         group_after_vote = await _get(repository, "game-1")
         duel_after_vote = await _get(repository, "game-2")
@@ -214,7 +214,7 @@ async def test_group_and_duel_in_same_topic_are_independent(
         stop_edit = last_edit(stop_requests)
         assert stop_edit is not None
         assert stop_edit.message_id == group_after_vote.message_id
-        assert "Игра отменена" in (stop_edit.text or "")
+        assert "<b>⛔ Игра остановлена</b>" in (stop_edit.text or "")
 
         stopped = await _get(repository, "game-1")
         assert stopped.game.status is GameStatus.CANCELLED

@@ -52,7 +52,6 @@ class DurablePollingLoop:
         self._limit = limit
         self._shutdown_handler_timeout = shutdown_handler_timeout_seconds
         self._offset: int | None = None
-        self._offset_initialized = False
         self._stop_requested = False
         self._stop_event = asyncio.Event()
         self._retry_at: dict[int, float] = {}
@@ -121,20 +120,9 @@ class DurablePollingLoop:
             raise
 
     async def _run_cycle(self) -> None:
-        if not self._offset_initialized:
-            max_update_id = await self._inbox.max_update_id()
-            self._offset = max_update_id + 1 if max_update_id is not None else None
-            self._offset_initialized = True
-
         pending = await self._inbox.list_pending(self._limit)
-        self._prepare_restored_retries(pending)
-        now = time.monotonic()
-        ready = [item for item in pending if self._retry_at.get(item.update_id, now) <= now]
-        if ready:
-            for item in ready:
-                if self._stop_requested:
-                    return
-                await self._process_item(item)
+        ready = self._ready_pending(pending)
+        if await self._drain_ready(ready):
             return
 
         if pending:
@@ -144,6 +132,20 @@ class DurablePollingLoop:
         updates = await self._fetch_updates()
         if updates:
             await self._persist_updates(updates)
+
+    def _ready_pending(self, pending: list[InboxItem]) -> list[InboxItem]:
+        self._prepare_restored_retries(pending)
+        now = time.monotonic()
+        return [item for item in pending if self._retry_at.get(item.update_id, now) <= now]
+
+    async def _drain_ready(self, ready: list[InboxItem]) -> bool:
+        if not ready:
+            return False
+        for item in ready:
+            if self._stop_requested:
+                return True
+            await self._process_item(item)
+        return True
 
     def _prepare_restored_retries(self, pending: list[InboxItem]) -> None:
         now = time.monotonic()
@@ -434,3 +436,75 @@ class DurablePollingLoop:
         if task is None or task.done():
             return
         await self._wait_for_task_bounded(task)
+
+
+class DurableWebhookInboxLoop(DurablePollingLoop):
+    """Drains inbox updates saved by webhook requests without calling getUpdates."""
+
+    def __init__(
+        self,
+        bot: Bot,
+        dispatcher: Dispatcher,
+        inbox: InboxRepository,
+        metrics: MetricsRegistry,
+        *,
+        error_backoff_seconds: float = 5.0,
+        inbox_retry_delay_seconds: float = 5.0,
+        inbox_max_attempts: int = 5,
+        limit: int = 100,
+        shutdown_handler_timeout_seconds: float = 20.0,
+        idle_poll_interval_seconds: float = 1.0,
+    ) -> None:
+        if idle_poll_interval_seconds <= 0:
+            raise ValueError("idle_poll_interval_seconds must be positive")
+        super().__init__(
+            bot,
+            dispatcher,
+            inbox,
+            metrics,
+            polling_timeout_seconds=1,
+            error_backoff_seconds=error_backoff_seconds,
+            inbox_retry_delay_seconds=inbox_retry_delay_seconds,
+            inbox_max_attempts=inbox_max_attempts,
+            limit=limit,
+            shutdown_handler_timeout_seconds=shutdown_handler_timeout_seconds,
+        )
+        self._wake_event = asyncio.Event()
+        self._idle_poll_interval = idle_poll_interval_seconds
+
+    def notify(self) -> None:
+        self._wake_event.set()
+
+    async def _run_cycle(self) -> None:
+        self._wake_event.clear()
+        pending = await self._inbox.list_pending(self._limit)
+        if await self._drain_ready(self._ready_pending(pending)):
+            return
+        timeout = self._idle_poll_interval
+        if pending:
+            now = time.monotonic()
+            earliest = min(
+                (self._retry_at.get(item.update_id, now) for item in pending),
+                default=now,
+            )
+            timeout = max(0.0, min(earliest - now, self._idle_poll_interval))
+        await self._wait_for_work(wait_seconds=timeout)
+
+    async def _wait_for_work(self, *, wait_seconds: float) -> None:
+        if self._stop_requested:
+            return
+        wake_task = asyncio.create_task(self._wake_event.wait())
+        stop_task = asyncio.create_task(self._stop_event.wait())
+        try:
+            await asyncio.wait(
+                {wake_task, stop_task},
+                timeout=wait_seconds,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+        except asyncio.CancelledError:
+            raise
+        finally:
+            for task in (wake_task, stop_task):
+                task.cancel()
+                with suppress(Exception, asyncio.CancelledError):
+                    await task

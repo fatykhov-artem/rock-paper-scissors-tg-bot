@@ -29,6 +29,10 @@ jobs:
         run: uv run ruff format --check .
       - name: Mypy
         run: uv run mypy
+      - name: Translation catalogs
+        run: |
+          uv run python scripts/check_i18n.py
+          uv run pybabel compile -d src/rps_bot/locales -D messages
       - name: Unit tests
         run: uv run pytest -m "not integration" -q
 
@@ -78,6 +82,8 @@ jobs:
           POSTGRES_PASSWORD=test-password
           EOF
       - name: Validate Compose configuration
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.webhook.yaml config --quiet
       - name: Build runtime image
         run: docker compose build app

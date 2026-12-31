@@ -112,8 +112,11 @@ async def _setup_active_game(
         data=encode_game_callback(ACTION_START, "game-1"),
         record=record,
     )
-    assert answer_callback(started).text == "Игра запущена."
-    assert len(edit_messages(started)) == 1
+    assert answer_callback(started).text is None
+    started_edits = edit_messages(started)
+    assert len(started_edits) == 2
+    assert "⏳ Готовим раунд 1" in (started_edits[0].text or "")
+    assert "🎯 <b>Сделали выбор 0/" in (started_edits[-1].text or "")
     return await _get(repository)
 
 
@@ -175,10 +178,10 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(first_vote).text == "Ваш выбор принят: ✊ Камень."
+        assert answer_callback(first_vote).text == "🎯 Твой выбор принят · ✊ Камень"
         first_card = last_edit(first_vote)
         assert first_card is not None
-        assert "Выбор сделали: 1/3" in (first_card.text or "")
+        assert "🎯 <b>Сделали выбор 1/3</b>" in (first_card.text or "")
         assert "✅ Alice" in (first_card.text or "")
         assert "⏳ Bob" in (first_card.text or "")
         assert "⏳ Cara" in (first_card.text or "")
@@ -187,7 +190,7 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
         assert "Бумага" not in (first_card.text or "")
         assert first_card.reply_markup is not None
         record = await _get(repository)
-        assert record.version == 10
+        assert record.version == 8
 
         repeated = await _click(
             bot,
@@ -199,9 +202,9 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(repeated).text == "Ваш выбор уже принят."
+        assert answer_callback(repeated).text == "Твой выбор уже принят"
         assert last_edit(repeated) is None
-        assert (await _get(repository)).version == 10
+        assert (await _get(repository)).version == 8
 
         changed = await _click(
             bot,
@@ -213,10 +216,10 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(changed).text == "Вы уже сделали выбор. Изменить его нельзя."
+        assert answer_callback(changed).text == "🔒 Ты уже сделал ход. Изменить его нельзя."
         assert last_edit(changed) is None
         record = await _get(repository)
-        assert record.version == 10
+        assert record.version == 8
         assert record.game.current_round.choice_for(1).sign is Sign.ROCK
 
         second_vote = await _click(
@@ -229,13 +232,13 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(second_vote).text == "Ваш выбор принят: ✌️ Ножницы."
+        assert answer_callback(second_vote).text == "🎯 Твой выбор принят · ✌️ Ножницы"
         second_card = last_edit(second_vote)
         assert second_card is not None
-        assert "Выбор сделали: 2/3" in (second_card.text or "")
+        assert "🎯 <b>Сделали выбор 2/3</b>" in (second_card.text or "")
         assert "✅ Bob" in (second_card.text or "")
         record = await _get(repository)
-        assert record.version == 11
+        assert record.version == 9
 
         draw_vote = await _click(
             bot,
@@ -247,19 +250,21 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             user_id=3,
             name="Cara",
         )
-        assert answer_callback(draw_vote).text == "Ваш выбор принят: ✋ Бумага."
+        assert answer_callback(draw_vote).text == "🎯 Твой выбор принят · ✋ Бумага"
         draw_edits = edit_messages(draw_vote)
-        assert len(draw_edits) == 1
-        round_two_card = draw_edits[0]
-        assert "Игра #A1B2 · Раунд 2" in (round_two_card.text or "")
-        assert "Выбор сделали: 0/3" in (round_two_card.text or "")
-        assert "Предыдущий раунд" in (round_two_card.text or "")
-        assert "Alice: ✊ Камень" in (round_two_card.text or "")
-        assert "Bob: ✌️ Ножницы" in (round_two_card.text or "")
-        assert "Cara: ✋ Бумага" in (round_two_card.text or "")
-        assert "Итог: ничья." in (round_two_card.text or "")
+        assert len(draw_edits) == 2
+        assert "⏳ Готовим раунд 2" in (draw_edits[0].text or "")
+        round_two_card = draw_edits[-1]
+        assert "🎮 <b>Раунд 2</b> · <code>#A1B2</code>" in (round_two_card.text or "")
+        assert "🎯 <b>Сделали выбор 0/3</b>" in (round_two_card.text or "")
+        assert "📋 <b>Итоги раунда 1</b>" in (round_two_card.text or "")
+        assert "✊ Alice" in (round_two_card.text or "")
+        assert "✌️ Bob" in (round_two_card.text or "")
+        assert "✋ Cara" in (round_two_card.text or "")
+        assert "🤝 Ничья! Играем ещё раунд" in (round_two_card.text or "")
+        assert "Выпали все три знака" in (round_two_card.text or "")
         record = await _get(repository)
-        assert record.version == 13
+        assert record.version == 11
         assert record.game.current_round is not None
         assert record.game.current_round.number == 2
         assert record.game.current_round.status is RoundStatus.ACTIVE
@@ -277,9 +282,9 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(old_vote).text == "Этот раунд уже завершён."
+        assert answer_callback(old_vote).text == "Этот раунд уже закончился"
         assert last_edit(old_vote) is None
-        assert (await _get(repository)).version == 13
+        assert (await _get(repository)).version == 11
 
         old_confirmation = await _click(
             bot,
@@ -295,9 +300,9 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             message_id=999,
             thread_id=None,
         )
-        assert answer_callback(old_confirmation).text == "Это устаревшая кнопка"
+        assert answer_callback(old_confirmation).text == "Этот раунд уже закончился"
         assert last_edit(old_confirmation) is None
-        assert (await _get(repository)).version == 13
+        assert (await _get(repository)).version == 11
 
         old_stop = await _click(
             bot,
@@ -307,9 +312,9 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             data=encode_game_callback(ACTION_STOP, "game-1", "1"),
             record=record,
         )
-        assert answer_callback(old_stop).text == "Этот раунд уже завершён."
+        assert answer_callback(old_stop).text == "Этот раунд уже закончился"
         assert last_edit(old_stop) is None
-        assert (await _get(repository)).version == 13
+        assert (await _get(repository)).version == 11
 
         for user_id, sign in ((1, Sign.ROCK), (2, Sign.SCISSORS)):
             await _click(
@@ -323,7 +328,7 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
                 name="Alice" if user_id == 1 else "Bob",
             )
         record = await _get(repository)
-        assert record.version == 15
+        assert record.version == 13
 
         round_two_done = await _click(
             bot,
@@ -335,16 +340,16 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             user_id=3,
             name="Cara",
         )
-        assert answer_callback(round_two_done).text == "Ваш выбор принят: ✊ Камень."
+        assert answer_callback(round_two_done).text == "🎯 Твой выбор принят · ✊ Камень"
         round_two_edits = edit_messages(round_two_done)
-        assert len(round_two_edits) == 1
-        round_three_card = round_two_edits[0]
-        assert "Игра #A1B2 · Раунд 3" in (round_three_card.text or "")
-        assert "Выбор сделали: 0/2" in (round_three_card.text or "")
-        assert "Bob: ✌️ Ножницы (выбыл)" in (round_three_card.text or "")
-        assert "Победивший знак: ✊ Камень." in (round_three_card.text or "")
+        assert len(round_two_edits) == 2
+        round_three_card = round_two_edits[-1]
+        assert "🎮 <b>Раунд 3</b> · <code>#A1B2</code>" in (round_three_card.text or "")
+        assert "🎯 <b>Сделали выбор 0/2</b>" in (round_three_card.text or "")
+        assert "✌️ Bob · <i>выбыл</i>" in (round_three_card.text or "")
+        assert "<i>Камень бьёт ножницы!</i>" in (round_three_card.text or "")
         record = await _get(repository)
-        assert record.version == 17
+        assert record.version == 15
         assert record.game.current_round is not None
         assert record.game.current_round.participant_ids == frozenset({1, 3})
 
@@ -359,7 +364,7 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             name="Alice",
         )
         record = await _get(repository)
-        assert record.version == 18
+        assert record.version == 16
 
         final_vote = await _click(
             bot,
@@ -371,23 +376,22 @@ async def test_win_round_flow_draws_history_and_final_result(migrated_database: 
             user_id=3,
             name="Cara",
         )
-        assert answer_callback(final_vote).text == "Ваш выбор принят: ✋ Бумага."
+        assert answer_callback(final_vote).text == "🎯 Твой выбор принят · ✋ Бумага"
         final_edits = edit_messages(final_vote)
         assert len(final_edits) == 1
         final_card = final_edits[0]
-        assert "Игра #A1B2 завершена" in (final_card.text or "")
-        assert "Победитель: Cara" in (final_card.text or "")
-        assert "Раундов: 3" in (final_card.text or "")
-        assert "Последний раунд" in (final_card.text or "")
-        assert "Alice: ✊ Камень" in (final_card.text or "")
-        assert "Cara: ✋ Бумага" in (final_card.text or "")
-        assert "Победивший знак: ✋ Бумага." in (final_card.text or "")
+        assert "🏆 <b>Победитель · Cara</b>" in (final_card.text or "")
+        assert "Раундов · <b>3</b>" in (final_card.text or "")
+        assert "📋 <b>Последний раунд · 3</b>" in (final_card.text or "")
+        assert "✊ Alice · <i>выбыл</i>" in (final_card.text or "")
+        assert "✋ Cara · <i>победитель</i>" in (final_card.text or "")
+        assert "<i>Бумага накрывает камень!</i>" in (final_card.text or "")
         assert final_card.reply_markup is not None
         buttons = [button.text for row in final_card.reply_markup.inline_keyboard for button in row]
-        assert "Реванш" in buttons
+        assert "🔄 Реванш" in buttons
 
         final_record = await _get(repository)
-        assert final_record.version == 19
+        assert final_record.version == 17
         assert final_record.game.status is GameStatus.FINISHED
         assert final_record.game.result_user_id == 3
         assert final_record.game.result_kind is ResultKind.NORMAL
@@ -435,7 +439,7 @@ async def test_lose_mode_finishes_with_primary_loser(migrated_database: str) -> 
             )
         )
         assert card is not None
-        assert "1 минута" in (card.text or "")
+        assert "⏱ <i>На раунд</i> <b>1 мин</b>" in (card.text or "")
         record = await _get(repository)
         final = await _click(
             bot,
@@ -447,11 +451,11 @@ async def test_lose_mode_finishes_with_primary_loser(migrated_database: str) -> 
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(final).text == "Ваш выбор принят: ✋ Бумага."
+        assert answer_callback(final).text == "🎯 Твой выбор принят · ✋ Бумага"
         final_card = last_edit(final)
         assert final_card is not None
-        assert "Основной проигравший: Bob" in (final_card.text or "")
-        assert "Победивший знак: ✋ Бумага." in (final_card.text or "")
+        assert "💀 <b>Проигравший · Bob</b>" in (final_card.text or "")
+        assert "<i>Бумага накрывает камень!</i>" in (final_card.text or "")
         final_record = await _get(repository)
         assert final_record.game.status is GameStatus.FINISHED
         assert final_record.game.result_user_id == 2
@@ -484,7 +488,7 @@ async def test_stop_active_game_is_initiator_only(migrated_database: str) -> Non
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(foreign).text == "Остановить игру может только её инициатор."
+        assert answer_callback(foreign).text == "Остановить игру может только её создатель."
         assert last_edit(foreign) is None
         assert (await _get(repository)).game.status is GameStatus.IN_PROGRESS
 
@@ -496,15 +500,15 @@ async def test_stop_active_game_is_initiator_only(migrated_database: str) -> Non
             data=encode_game_callback(ACTION_STOP, "game-1", "1"),
             record=active,
         )
-        assert answer_callback(stopped).text == "Игра остановлена."
+        assert answer_callback(stopped).text is None
         stopped_card = last_edit(stopped)
         assert stopped_card is not None
-        assert "Игра отменена" in (stopped_card.text or "")
-        assert "Основного результата нет" in (stopped_card.text or "")
+        assert "<b>⛔ Игра остановлена</b>" in (stopped_card.text or "")
+        assert "Создатель остановил партию. Результата нет." in (stopped_card.text or "")
         assert stopped_card.reply_markup is None
         record = await _get(repository)
         assert record.game.status is GameStatus.CANCELLED
-        assert record.game.finish_reason is FinishReason.CANCELLED_BY_INITIATOR
+        assert record.game.finish_reason is FinishReason.STOPPED_BY_INITIATOR
         assert record.game.current_round is not None
         assert record.game.current_round.status is RoundStatus.CANCELLED
         assert all(player.status is PlayerStatus.NO_RESULT for player in record.game.players)
@@ -539,14 +543,14 @@ async def test_surrender_requires_private_confirmation_and_keeps_round_running(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(ask).text == "Подтвердите сдачу в личном чате с ботом."
+        assert answer_callback(ask).text == "🏳️ Подтверди сдачу в личном чате со мной."
         assert last_edit(ask) is None
         private_sends = [
             item for item in ask if isinstance(item, SendMessage) and item.chat_id == 2
         ]
         assert len(private_sends) == 1
         private_send = private_sends[0]
-        assert "Подтверждение сдачи" in (private_send.text or "")
+        assert "🏳️ <b>Хочешь сдаться?</b>" in (private_send.text or "")
         assert "техническое поражение" in (private_send.text or "")
         private_buttons = button_map(private_send.reply_markup)
         assert (
@@ -582,11 +586,11 @@ async def test_surrender_requires_private_confirmation_and_keeps_round_running(
             message_id=private_message_id,
             thread_id=None,
         )
-        assert answer_callback(cancelled).text == "Сдача отменена."
+        assert answer_callback(cancelled).text == "🎮 Ты остаёшься в игре!"
         cancel_edit = last_edit(cancelled)
         assert cancel_edit is not None
         assert cancel_edit.chat_id == 2
-        assert cancel_edit.text == "Сдача отменена."
+        assert cancel_edit.text == "🎮 Ты остаёшься в игре!\n<code>#A1B2</code>"
         assert (await _get(repository)).version == before_ask.version
 
         await _click(
@@ -614,16 +618,20 @@ async def test_surrender_requires_private_confirmation_and_keeps_round_running(
             message_id=private_message_id,
             thread_id=None,
         )
-        assert answer_callback(confirmed).text == "Сдача подтверждена."
+        assert (
+            answer_callback(confirmed).text == "🏳️ Ты сдался. Тебе засчитано техническое поражение."
+        )
         confirmed_edits = edit_messages(confirmed)
         assert len(confirmed_edits) == 2
         assert confirmed_edits[0].chat_id == 2
-        assert confirmed_edits[0].text == "Сдача подтверждена."
+        assert confirmed_edits[0].text == (
+            "🏳️ Ты сдался. Тебе засчитано техническое поражение.\n<code>#A1B2</code>"
+        )
         public_card = confirmed_edits[-1]
         assert public_card.chat_id == CHAT_ID
         assert public_card.message_id == active.message_id
-        assert "Выбор сделали: 0/2" in (public_card.text or "")
-        assert "❌ Bob (техническое поражение: сдался)" in (public_card.text or "")
+        assert "🎯 <b>Сделали выбор 0/2</b>" in (public_card.text or "")
+        assert "🏳️ Bob · сдача" in (public_card.text or "")
         assert "⏳ Alice" in (public_card.text or "")
         assert "⏳ Cara" in (public_card.text or "")
         assert "Камень" not in (public_card.text or "")

@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from rps_bot.domain.enums import GameMode, GameStatus, PlayerStatus, RoundStatus, Sign
+from rps_bot.i18n import use_language
 from rps_bot.infrastructure.game_repository import GameRepository
 from rps_bot.infrastructure.repository_models import GameRecord
 from rps_bot.infrastructure.task_repository import OutboxRepository
@@ -94,7 +95,7 @@ async def test_cleanup_waits_for_final_delivery_and_preserves_active_games(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(final_vote).text == "Ваш выбор принят: ✌️ Ножницы."
+        assert answer_callback(final_vote).text == "🎯 Твой выбор принят · ✌️ Ножницы"
         finished = await _get(repository, "game-1")
         assert finished.game.status is GameStatus.FINISHED
         assert finished.game.current_round is not None
@@ -248,12 +249,15 @@ async def test_cleanup_waits_for_final_delivery_and_preserves_active_games(
         assert active_after.game.current_round is not None
         assert active_after.game.current_round.status is RoundStatus.ACTIVE
 
-        card = render_game_card(cleaned)
-        assert "Раундов: 1" in card.text
-        assert "Победитель: Alice" in card.text
+        with use_language("ru"):
+            card = render_game_card(cleaned)
+        assert "Раундов · <b>1</b>" in card.text
+        assert "🏆 <b>Победитель · Alice</b>" in card.text
         assert card.reply_markup is not None
         assert any(
-            button.text == "Реванш" for row in card.reply_markup.inline_keyboard for button in row
+            button.text == "🔄 Реванш"
+            for row in card.reply_markup.inline_keyboard
+            for button in row
         )
     finally:
         await database.close()

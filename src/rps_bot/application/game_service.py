@@ -7,7 +7,14 @@ from datetime import datetime
 from uuid import uuid4
 
 from rps_bot.application.update_context import consume_inbox_update_id
-from rps_bot.domain.enums import GameMode, GameStatus, GameType, RoundStatus, Sign
+from rps_bot.domain.enums import (
+    FinishReason,
+    GameMode,
+    GameStatus,
+    GameType,
+    RoundStatus,
+    Sign,
+)
 from rps_bot.domain.errors import DomainError, StaleAction
 from rps_bot.domain.models import Game
 from rps_bot.domain.models import create_duel_game as new_duel_game
@@ -37,6 +44,15 @@ def _new_public_code() -> str:
 
 def _new_round_id() -> str:
     return uuid4().hex
+
+
+def _with_new_game_defaults(game: Game) -> Game:
+    return replace(
+        game,
+        mode=GameMode.WIN,
+        round_timeout_seconds=30,
+        round_timeout_selected=True,
+    )
 
 
 class GameService:
@@ -141,14 +157,16 @@ class GameService:
         now = await self._repository.server_now()
 
         def build(game_id: str, public_code: str) -> GameRecord:
-            game = new_group_game(
-                game_id=game_id,
-                initiator_id=initiator_id,
-                max_players=self._max_players,
-                inactivity_timeout_seconds=self._inactivity_timeout_seconds,
-                configuring_timeout_seconds=self._configuring_timeout_seconds,
-                creating_timeout_seconds=self._creating_timeout_seconds,
-                now=now,
+            game = _with_new_game_defaults(
+                new_group_game(
+                    game_id=game_id,
+                    initiator_id=initiator_id,
+                    max_players=self._max_players,
+                    inactivity_timeout_seconds=self._inactivity_timeout_seconds,
+                    configuring_timeout_seconds=self._configuring_timeout_seconds,
+                    creating_timeout_seconds=self._creating_timeout_seconds,
+                    now=now,
+                )
             )
             return GameRecord(
                 game=game,
@@ -175,15 +193,17 @@ class GameService:
         names = {initiator_id: initiator_name}
 
         def build(game_id: str, public_code: str) -> GameRecord:
-            game = new_duel_game(
-                game_id=game_id,
-                initiator_id=initiator_id,
-                invited_user_id=invited_user_id,
-                inactivity_timeout_seconds=self._inactivity_timeout_seconds,
-                configuring_timeout_seconds=self._configuring_timeout_seconds,
-                creating_timeout_seconds=self._creating_timeout_seconds,
-                now=now,
-                invited_is_bot=invited_is_bot,
+            game = _with_new_game_defaults(
+                new_duel_game(
+                    game_id=game_id,
+                    initiator_id=initiator_id,
+                    invited_user_id=invited_user_id,
+                    inactivity_timeout_seconds=self._inactivity_timeout_seconds,
+                    configuring_timeout_seconds=self._configuring_timeout_seconds,
+                    creating_timeout_seconds=self._creating_timeout_seconds,
+                    now=now,
+                    invited_is_bot=invited_is_bot,
+                )
             )
             return GameRecord(
                 game=game,
@@ -236,9 +256,21 @@ class GameService:
         game_id: str,
         actor_id: int,
     ) -> TransitionResult:
+        def transition(game: Game, now: datetime) -> Game:
+            if game.status is GameStatus.CONFIGURING:
+                if game.mode is None:
+                    game = replace(game, mode=GameMode.WIN)
+                if not game.round_timeout_selected:
+                    game = replace(
+                        game,
+                        round_timeout_seconds=30,
+                        round_timeout_selected=True,
+                    )
+            return game.complete_configuration(actor_id, now)
+
         return await self._apply_transition(
             game_id,
-            lambda game, now: game.complete_configuration(actor_id, now),
+            transition,
             outbox=_CARD_OUTBOX,
         )
 
@@ -316,7 +348,13 @@ class GameService:
                 GameStatus.DUEL_PENDING,
             ):
                 raise DomainError("only a pre-start game can be cancelled")
-            return game.cancel(actor_id, now)
+            cancelled = game.cancel(actor_id, now)
+            if game.game_type is GameType.DUEL and game.status is GameStatus.DUEL_PENDING:
+                return replace(
+                    cancelled,
+                    finish_reason=FinishReason.INVITATION_WITHDRAWN,
+                )
+            return cancelled
 
         return await self._apply_transition(
             game_id,
@@ -421,7 +459,10 @@ class GameService:
                 or round_.status is not RoundStatus.ACTIVE
             ):
                 raise StaleAction("round is no longer current")
-            return game.cancel(actor_id, now)
+            return replace(
+                game.cancel(actor_id, now),
+                finish_reason=FinishReason.STOPPED_BY_INITIATOR,
+            )
 
         return await self._apply_transition(
             game_id,
@@ -442,7 +483,10 @@ class GameService:
                 GameStatus.IN_PROGRESS,
             ):
                 raise DomainError("only an unfinished game can be stopped")
-            return game.cancel(actor_id, now)
+            return replace(
+                game.cancel(actor_id, now),
+                finish_reason=FinishReason.STOPPED_BY_INITIATOR,
+            )
 
         return await self._apply_transition(
             game_id,

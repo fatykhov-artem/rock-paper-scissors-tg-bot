@@ -1,103 +1,190 @@
-# Rock Paper Scissors Telegram Bot
+![Rock Paper Scissors for Telegram](docs/assets/banner.png)
 
-A minimal asynchronous Telegram bot built with Python 3.14, aiogram 3.34, PostgreSQL 18, and asyncpg.
-It implements a pure game engine, PostgreSQL persistence with migrations and inbox/outbox,
-group game creation, lobbies, and the complete game flow: active rounds, hidden choices,
-confirmed surrender, deadlines, round transitions, results, game cancellation, and expiration
-of inactive games. It also supports quick duels (`/duel`), rematches for completed games,
-independent concurrent sessions, and cleanup of transient game data after the final game
-card has been delivered.
+# Rock Paper Scissors for Telegram ✊ ✋ ✌️
 
-## Technology Stack
+🍕 **One slice left. Four friends. Who gets it?**
 
-| Component | Version |
-|---|---|
-| Python | 3.14.x |
-| aiogram | 3.34.0 |
-| PostgreSQL | 18.7 (Docker) |
-| asyncpg | 0.32.0 |
-| Pydantic Settings | 2.16.x |
-| uv | `uv.lock` lockfile |
-| pytest / pytest-asyncio | 9.2.x / 1.5.x |
-| Ruff / mypy | 0.17.x / 2.5.x |
+You and your friends play Rock Paper Scissors in a Telegram group. I'm the referee. I'll keep your moves secret, call the result, and start a fresh round if you tie.
 
-## Project Structure
+**[🎮 Add me to a group](https://t.me/rps_dispute_bot?startgroup)** · **[💬 Open @rps_dispute_bot](https://t.me/rps_dispute_bot)** · [🛠️ Run your own bot](#run-your-own-bot)
 
-```text
-src/rps_bot/
-  main.py                 # application startup, polling, worker, and graceful shutdown
-  config.py               # Pydantic Settings
-  logging_config.py       # JSON logs with extra fields and secret redaction
-  observability.py        # in-process metrics and structured logging helpers
-  domain/                 # pure game rules, entities, and state transitions
-  application/
-    game_service.py       # game use cases and transactional transitions
-    update_context.py     # current update_id context for idempotency
-  infrastructure/
-    database.py           # asyncpg pool, startup ping, and shutdown
-    migrations.py         # versioned SQL migrations and schema_migrations
-    game_repository.py    # aggregate, transactions, cleanup, and database metrics
-    repository_models.py  # persistence record and error models
-    task_repository.py    # inbox/outbox operations
-  telegram/
-    router.py             # Router/Dispatcher setup
-    errors.py             # update errors, structured logging, and uncertain delivery flag
-    polling.py            # durable polling backed by PostgreSQL inbox
-    rate_limits.py        # sliding-window rate limits for game creation and invalid requests
-    keyboards.py          # inline ping button
-    messages.py           # HTML message text and escaping
-    game_callbacks.py     # compact callback_data for game actions
-    game_views.py         # configuration, lobby, duel, round, and result cards
-    game_delivery.py      # card editing, outbox, and activation after display
-    game_worker.py        # deadlines, inactivity, CREATING/CONFIGURING expiry, and cleanup
-    handlers/
-      commands.py         # /start, /help, /ping
-      game.py             # /game, /duel, /stop, lobbies, duels, rematches, voting, surrender
-      callbacks.py        # ping callback_query validation
-migrations/               # NNNN_description.sql: 0001_initial, 0002_invited_display_name, 0003_creating_timeout
-scripts/                  # secret scanning and auxiliary release checks
-docs/                     # OPERATIONS.md (operations), RELEASE_READINESS.md (readiness)
-.github/workflows/ci.yml  # lint/mypy/unit/PostgreSQL integration/docker build
-tests/
-  unit/                   # configuration, rules, handlers, and Telegram test double
-  integration/            # PostgreSQL, migrations, concurrency, failures, and lifecycle
-  support/                # Telegram and persistence test doubles
+👥 **2 to 20 players by default** · ⚔️ **1-on-1 duels** · 🇬🇧 **English** · 🇷🇺 **Russian**
+
+## 🎮 Your first game
+
+1. **👋 Bring a friend.** Add [@rps_dispute_bot](https://t.me/rps_dispute_bot?startgroup) to your Telegram group and send `/game`. You're already in!
+2. **🎯 Pick the stakes.** Choose 🏆 **One Winner** for the last slice or 💀 **One Loser** for dish duty.
+3. **⏱️ Set the pace.** Give everyone **30 seconds**, **1 minute**, or **no time limit** per round. Create the game to open the lobby.
+4. **🙌 Gather the crew.** Friends tap **Join**. Once there are at least two of you, tap **Start Game**. Only the host can start, so you can wait for that one friend who's *almost there*.
+5. **🤫 Make your move.** Tap ✊ **Rock**, ✋ **Paper**, or ✌️ **Scissors**. Your first pick is final. As soon as everyone's ready, it's time for the reveal! 🎉
+
+**⚔️ Just you two?** Reply to a friend's message in the group with `/duel`. Pick a mode and a timer. The moment your friend taps **Accept**, you're playing. They can also **Decline**, and you can tap **Withdraw Challenge** while you wait.
+
+## 💬 What I do in your chat
+
+![The Telegram bot surrounded by messages from a group chat](docs/assets/tg_message.png)
+
+### 🤫 Keep a secret until everyone's ready
+
+Each game has **one message**. I update it from the lobby all the way to the final result. Here's how a round might look while you're waiting for Sam.
+
+> 🎮 **Game #A12F · Round 1**  
+> 🏆 One Winner · ⏱️ 30 seconds  
+>
+> **3 of 4 ready**  
+> ✅ You · ✅ Mia · ✅ Leo · ⏳ Sam
+
+You get a private confirmation of your pick. Everyone else can see who's ready. Sam taps a button, and the same message reveals the moves.
+
+> 🎉 **Round 1 · The reveal**  
+> ✊ You · ✌️ Mia · ✌️ Leo · ✌️ Sam  
+>
+> 🏆 **You win!** Rock beats scissors. Enjoy that slice. 🍕
+
+### 🍕 Same moves, different stakes
+
+**One rock beats three pairs of scissors.** Even five pairs. You can outnumber a rock, but you still can't cut it. 😉
+
+| Mode | Who plays on? | What happens in that round? |
+| --- | --- | --- |
+| 🏆 **One Winner** | Only the winning side plays on. The last player left wins. | You're the only rock. The pizza is yours! 🍕 |
+| 💀 **One Loser** | The winners are safe. Only the losing side plays on. The last player left loses. | You're off dish duty! Mia, Leo, and Sam play another round. 🧽 |
+
+✊ **Rock** crushes ✌️ Scissors · ✌️ **Scissors** cut ✋ Paper · ✋ **Paper** covers ✊ Rock
+
+🤝 **All picked the same move?** Tie! **All three moves showed up?** Also a tie! Everyone still in gets a fresh round and a full timer. The previous round's picks and result stay on the card while you choose again.
+
+### 🔄 One more game?
+
+- 🎲 **Two debates at once?** Start another game, even in the same topic. You can play in both. Each card has its own players, picks, and timer.
+- 👀 **Out this round?** Stick around for the reveal. You can still watch the game unfold.
+- 🔁 **Want another go?** The original host can tap **Rematch** on a finished game. The mode and timer carry over to a fresh card. Friends join again, or the same rival gets a new duel invite. Your old result stays put.
+- 🛑 **Plans changed?** Only the host can stop a game, even after they're out. Reply to its card with `/stop` or send `/stop #A12F` using its game code.
+
+<details>
+<summary>⏳ What if someone leaves, runs out of time, or goes for more pizza?</summary>
+
+- 👋 **Before the start**, guests can tap **Leave** without a penalty. The lobby stays open until the host starts or cancels. Once play begins, the lineup is set.
+- 🏳️ **During play**, confirm **Surrender** privately to bow out. Surrendering or missing a timed round counts as a forfeit. The others keep playing if they can.
+- ⏰ **If everyone times out**, the game ends with the forfeits recorded and no winner or loser.
+- 👤 **If forfeits leave just one player in a group game**, that player wins in 🏆 **One Winner**. In 💀 **One Loser**, nobody gets dish duty just for sticking around. Forfeits are listed separately.
+- 💤 **Playing without a timer?** An active game expires after **24 hours of inactivity** by default. Nobody gets a forfeit just because the game expired.
+
+</details>
+
+## 🗺️ Commands
+
+| Send | What happens |
+| --- | --- |
+| 🎮 `/game` | Open game setup in a group or supergroup. |
+| ⚔️ `/duel` | Challenge the person whose message you're replying to in the group. |
+| 🛑 `/stop` | Cancel a game or pending invitation you created. If you have several in the topic, I'll ask which one. |
+| 👋 `/start` | Open the welcome menu. In our first private chat, pick your language. |
+| 📖 `/rules` | Check the rules and both game modes. |
+| 💡 `/help` | Get a hand with the controls. |
+| 🌍 `/language` | Change your own language in private. Group admins can change the group's language in the chat. |
+| 🏓 `/ping` | Check that I'm here. |
+
+**🇬🇧 English or 🇷🇺 Russian?** I remember your choice. When you add me to a new group, I use your saved language, then your Telegram language if supported, then English. Group cards follow the group's setting. Personal replies follow yours. Switching languages mid-game keeps every pick and timer intact.
+
+---
+
+## Run your own bot
+
+The [public bot](https://t.me/rps_dispute_bot) is ready to play. To host your own instance, clone this repository, open its root directory, and choose **Docker Compose** or **local Python**.
+
+### 1. Get a token and prepare the environment
+
+Send `/newbot` to [@BotFather](https://t.me/BotFather) and follow [Telegram's token setup guide](https://core.telegram.org/bots/tutorial#obtain-your-bot-token). Use a separate bot for testing and a fresh token for v2. Keep the token private.
+
+For a new checkout, copy the example configuration once.
+
+```bash
+cp .env.example .env
 ```
 
-### Architecture
+Set `BOT_TOKEN` in `.env`. Keep this file out of Git. The database settings depend on how you run the bot.
 
-An asynchronous modular monolith: Telegram adapter (`telegram/`, `handlers/`) → application
-use cases (`application/`) → pure domain core (`domain/`) and PostgreSQL repositories
-(`infrastructure/`). Durable polling stores incoming updates in the `inbox` before
-acknowledging the offset, then passes them to the handlers. State transitions run within
-transactions that lock the game row and write to the `outbox`. The background worker
-restores deadlines and timers from PostgreSQL, delivers game cards, expires games in
-`CREATING`/`CONFIGURING`, cleans up transient data, and publishes `metrics_snapshot`.
-No Telegram network calls are made within database transactions.
-See `docs/OPERATIONS.md` for details.
+### 2A. Docker Compose
 
-## Configuration
+Set a strong, URL-safe `POSTGRES_PASSWORD` in `.env`. Compose builds `DATABASE_URL` using the host `db` and inserts the password without additional encoding.
 
-1. Create a separate test bot using `@BotFather` and do not reuse the v1 token.
-2. Create a local `.env` file:
+```bash
+docker compose build app
+docker compose up -d db
+docker compose run --rm app rps-bot-migrate
+docker compose up -d app
+docker compose logs -f app
+```
 
-   ```bash
-   cp .env.example .env
-   ```
+**Run migrations before starting the app.** The app waits for the database health check and starts the receiver selected by `TELEGRAM_UPDATE_MODE` (`polling` by default; set `webhook` plus the `WEBHOOK_*` variables for server deployment). It does not apply migrations on startup. For webhook mode, add the Compose port override:
 
-3. Set `BOT_TOKEN` and replace the local `POSTGRES_PASSWORD` if necessary.
-   `DATABASE_URL` is populated automatically for Compose using `db` as the host.
-   Use a URL-safe password, as it is inserted into the DSN without additional encoding.
-4. Do not commit `.env`: it is excluded from Git.
+```bash
+docker compose -f compose.yaml -f compose.webhook.yaml config --quiet
+docker compose -f compose.yaml -f compose.webhook.yaml up -d app
+```
 
-Configuration parameters:
+The override publishes the webhook port on loopback by default (`WEBHOOK_PUBLISH_HOST`/`WEBHOOK_PUBLISH_PORT`); keep polling mode on the base `compose.yaml` so no unused port is reserved.
+
+Compose keeps PostgreSQL on its internal network and stores data in the `postgres_data` volume. Use `docker compose down` to stop the stack. **Adding `-v` deletes the database volume.**
+
+### 2B. Local Python
+
+Use Python **3.14**, **uv**, and a PostgreSQL **18** instance reachable from your machine. Set `DATABASE_URL` in `.env` to its connection string. The Compose database has no published host port.
+
+```bash
+uv sync --locked
+uv run pybabel compile -d src/rps_bot/locales -D messages
+uv run rps-bot-migrate
+uv run rps-bot
+```
+
+### Telegram update mode: Long Polling or Webhook
+
+`TELEGRAM_UPDATE_MODE` selects exactly one event receiver at startup:
+
+- `polling` (default, recommended for local development): the bot calls `getUpdates` and stores updates in the PostgreSQL `inbox` before advancing the offset.
+- `webhook` (server deployment): the bot starts a local HTTP receiver, registers its public URL with Telegram (`setWebhook`, without dropping pending updates), verifies the secret header, stores each update in `inbox` before returning HTTP 200, and processes the same inbox with the same handlers and game engine.
+
+Webhook mode requires non-empty `WEBHOOK_PUBLIC_URL` (public base URL, HTTPS outside localhost) and `WEBHOOK_SECRET_TOKEN` (Telegram `secret_token`, sent back in `X-Telegram-Bot-Api-Secret-Token`), and uses `WEBHOOK_PATH` (default `/telegram/webhook`), `WEBHOOK_HOST` (`0.0.0.0`), and `WEBHOOK_PORT` (`8080`). `.env.example` leaves the required webhook values blank so copied deployments fail validation until they are configured. The `compose.webhook.yaml` override publishes the webhook port on loopback by default; put a TLS-terminating reverse proxy in front for public HTTPS.
+
+Switching modes uses environment changes and a restart; never run polling and webhook simultaneously, and pending `inbox`/`outbox` rows are preserved. On startup polling checks `getWebhookInfo`: if the current webhook exactly matches this environment’s configured `WEBHOOK_PUBLIC_URL` + `WEBHOOK_PATH`, polling removes it with `deleteWebhook(drop_pending_updates=False)` and proceeds; if a different webhook is active, startup fails clearly and does not delete it. Webhook startup likewise refuses to replace a different active webhook unless `WEBHOOK_REPLACE_EXISTING=true` is explicitly approved and configured. Webhook mode does not call `deleteWebhook` on shutdown. Polling no longer derives the Telegram offset from persisted inbox rows, so pending Telegram updates below a webhook-persisted `update_id` are fetched and processed rather than skipped; duplicates remain guarded by `update_id`.
+
+For local webhook verification without a public HTTPS address, post signed test requests directly to the local webhook endpoint (see `docs/OPERATIONS.md`). Telegram will not deliver to a non-public URL, so this local check verifies authentication, persistence, and processing but not public HTTPS delivery.
+
+### 3. Play a test round
+
+1. Open your bot in Telegram. Send `/start`, choose a language, and try `/ping`.
+2. Add it to a test group where it can send messages. Send `/game`. If the command doesn't reach the bot, try `/game@your_bot_username` with its actual username.
+3. Ask a friend to join. Start a game in **One Winner** mode. Both pick ✊ Rock to trigger a tie, then play ✋ Paper against ✊ Rock. Check that the same card reveals the tie, starts round two, and awards the win to Paper.
+
+For upgrades, backups, restores, rollbacks, and troubleshooting, see [Operations](docs/OPERATIONS.md). For the release checklist, see [Release readiness](docs/RELEASE_READINESS.md).
+
+## Developer guide
+
+**Python 3.14** · **aiogram 3.34.0** · **PostgreSQL 18.7** · **asyncpg 0.32.0** · **Babel 2.19** · **Pydantic Settings 2.16**
+
+The bot runs as one asynchronous Python application. PostgreSQL stores game state, deadlines, language preferences, and pending work. The game rules run independently of Telegram and the database.
+
+<details>
+<summary><strong>Configuration and defaults</strong></summary>
 
 | Variable | Description | Default |
 |---|---|---|
-| `BOT_TOKEN` | Token for a separate test bot | Required |
-| `DATABASE_URL` | PostgreSQL DSN for local execution and migrations | Required |
+| `BOT_TOKEN` | Token for your own bot | Required |
+| `DATABASE_URL` | PostgreSQL connection string for local runs and migrations | Automatic in Compose, required locally |
 | `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` | `INFO` |
+| `TELEGRAM_UPDATE_MODE` | Event receiver: `polling` or `webhook` | `polling` |
 | `POLLING_TIMEOUT_SECONDS` | aiogram long polling timeout | `20` |
+| `POLLING_LIMIT` | Maximum updates requested per Long Polling batch (`1–100`) | `100` |
+| `WEBHOOK_PUBLIC_URL` | Public base URL for `setWebhook` (HTTPS outside localhost) | Required in webhook mode |
+| `WEBHOOK_PATH` | Local HTTP path for incoming webhook requests | `/telegram/webhook` |
+| `WEBHOOK_HOST` | Local interface for the webhook HTTP server | `0.0.0.0` |
+| `WEBHOOK_PORT` | Local TCP port for the webhook HTTP server | `8080` |
+| `WEBHOOK_SECRET_TOKEN` | Telegram webhook secret token (also verified on incoming requests) | Required in webhook mode |
+| `WEBHOOK_REPLACE_EXISTING` | Allow replacing a different active webhook only after explicit approval | `false` |
+| `WEBHOOK_PUBLISH_HOST` | Compose webhook override host interface for the published port | `127.0.0.1` |
+| `WEBHOOK_PUBLISH_PORT` | Compose webhook override host port | `8080` |
 | `DB_POOL_MIN_SIZE` | Minimum asyncpg pool size | `1` |
 | `DB_POOL_MAX_SIZE` | Maximum asyncpg pool size | `10` |
 | `MAX_GAME_PLAYERS` | Maximum number of players in a new group game | `20` |
@@ -117,172 +204,103 @@ Configuration parameters:
 | `POSTGRES_USER` | Database user in Compose | `rps` |
 | `POSTGRES_PASSWORD` | Database password in Compose | Required for Compose |
 
-The following deviations from `PROJECT_V2.md` §11 were documented at release time:
-`DEFAULT_ROUND_TIMEOUT_SECONDS` is not used (the round duration must be selected manually
-during configuration), and `WORKER_CONCURRENCY` is not used (the background worker is
-single-threaded, with correctness ensured by transactional locks).
-Both deviations intentionally preserve the tested game mechanics at release time.
-See `docs/OPERATIONS.md` and `docs/RELEASE_READINESS.md` for details.
+The host selects the round duration for each game. The worker runs in a single thread. This implementation uses neither `DEFAULT_ROUND_TIMEOUT_SECONDS` nor `WORKER_CONCURRENCY`.
 
-## Running with Docker Compose
+</details>
+
+<details>
+<summary><strong>Code map and game delivery</strong></summary>
+
+| Path | Responsibility |
+| --- | --- |
+| [domain/](src/rps_bot/domain/) | Game rules, player eligibility, round outcomes, and state transitions |
+| [application/](src/rps_bot/application/) | Game actions, language preferences, and update processing |
+| [telegram/](src/rps_bot/telegram/) | Polling/webhook receivers, handlers, keyboards, game cards, and the background worker |
+| [infrastructure/](src/rps_bot/infrastructure/) | PostgreSQL connections, transactions, migrations, and repositories |
+| [locales/](src/rps_bot/locales/) | English and Russian gettext catalogs |
+| [migrations/](migrations/) | Versioned SQL files |
+| [tests/](tests/) | Unit tests, PostgreSQL integration tests, and Telegram test doubles |
+
+**From a tap to a reveal**
+
+1. The active receiver—Long Polling or the authenticated Webhook HTTP endpoint—saves incoming updates in the PostgreSQL `inbox` before acknowledging them. A unique `update_id` filters duplicates; both modes share the same durable inbox processor and handlers.
+2. The application locks the game row, validates the action, and commits the game change, inbox completion, and pending card update together.
+3. The worker delivers the `outbox` update outside the transaction. A timed round starts only after Telegram confirms the card is on display. The worker recovers deadlines from PostgreSQL after a restart.
+4. Once the final card is delivered, the worker removes temporary votes, round records, and round participation data. It keeps the result, players, and reasons for forfeits.
+
+**Retries and monitoring**
+
+- Processing retries stop at `INBOX_MAX_ATTEMPTS`. The worker removes processed and failed payloads according to `INBOX_RETENTION_SECONDS`.
+- Polling and delivery respect Telegram's `retry_after` on HTTP 429. If the first card's delivery is uncertain, the bot avoids sending a duplicate. An unconfirmed game expires after `CREATING_CARD_TIMEOUT_SECONDS` with no result or forfeits.
+- Creation limits cover games, duels, and rematches per user per chat. Invalid requests have a separate limit. Ordinary moves do not count against it.
+- JSON logs include event, game, round, and update identifiers where applicable. Secrets are redacted. Look for `metrics_snapshot` to inspect queue delays, overdue rounds, delivery delays, HTTP 429 responses, and database errors.
+
+The app container runs as an unprivileged user. Local Compose uses one database account. For public deployments, use separate migration and runtime roles, limit runtime permissions, enable database TLS, and rotate secrets.
+
+</details>
+
+<details>
+<summary><strong>Database migrations</strong></summary>
+
+Run `uv run rps-bot-migrate` locally or `docker compose run --rm app rps-bot-migrate` in Compose. The migration command itself needs only `DATABASE_URL`. You can also set `LOG_LEVEL`.
+
+Add a new `NNNN_description.sql` file for each schema change. The runner records versions and SHA-256 checksums in `schema_migrations` and detects modified or missing migrations on subsequent runs. Leave applied files intact.
+
+</details>
+
+<details>
+<summary><strong>Translations and new languages</strong></summary>
+
+Use English gettext IDs with `t(...)`, `tn(...)`, or `N_(...)` for deferred text. Keep command names, callback data, error codes, HTML tags, and placeholders unchanged.
 
 ```bash
-cp .env.example .env
-# Set BOT_TOKEN and POSTGRES_PASSWORD (URL-safe)
-docker compose build app
-docker compose up -d db
-docker compose run --rm app rps-bot-migrate   # run migrations separately from bot startup
-docker compose up -d app
-docker compose logs -f app
+uv run pybabel extract -F babel.cfg -o src/rps_bot/locales/messages.pot \
+  --project="RPS Bot" --version="0.1.0" \
+  --copyright-holder="RPS Bot contributors" --msgid-bugs-address="" src/rps_bot
+uv run pybabel update -i src/rps_bot/locales/messages.pot -d src/rps_bot/locales -D messages
+# Translate the new entries in both en and ru .po files
+uv run pybabel compile -d src/rps_bot/locales -D messages
+uv run python scripts/check_i18n.py
 ```
 
-The `app` container waits for the PostgreSQL health check to pass and starts long polling.
-Migrations are applied separately before startup (the `app` command in `compose.yaml`
-does not run `rps-bot-migrate` automatically). Data is stored in the `postgres_data` named
-volume. The PostgreSQL port is not published.
-See `docs/OPERATIONS.md` for complete instructions on deployment, upgrades, rollbacks,
-backup and restore, and troubleshooting.
+To add a language, register it in `SUPPORTED_LANGUAGES` in [language_codes.py](src/rps_bot/language_codes.py) and `LANGUAGE_METADATA` in [i18n.py](src/rps_bot/i18n.py). Initialize its catalog with `pybabel init` from `messages.pot`, translate the new `LC_MESSAGES/messages.po`, compile it, and extend the localization tests.
 
-To stop the application without deleting data:
+</details>
 
-```bash
-docker compose down
-```
+<details>
+<summary><strong>Tests, linting, and CI</strong></summary>
 
-The `docker compose down -v` command deletes the database volume. Use it only when you intend to delete the data.
-
-### Migrations
+Install the locked dependencies with `uv sync --locked` before running the checks.
 
 ```bash
-uv run rps-bot-migrate      # locally, from the repository root
-docker compose run --rm app rps-bot-migrate
-```
-
-Migration files follow the `NNNN_description.sql` naming convention. Applied migration
-versions and SHA-256 checksums of their contents are stored in `schema_migrations`.
-Changes to or deletion of an applied migration file are detected on the next run.
-`0001_initial.sql` creates the game, player, round, vote, inbox, and outbox tables with
-integrity constraints. `0002_invited_display_name.sql` adds persistence of the invited duel
-player's display name, and `0003_creating_timeout.sql` adds a snapshot of the timeout for
-uncertain card creation.
-The migration command requires only `DATABASE_URL` (and optionally `LOG_LEVEL`);
-`BOT_TOKEN` is not required.
-
-## Running Locally
-
-```bash
-uv sync --locked
-uv run rps-bot
-```
-
-Local execution requires an accessible PostgreSQL instance configured via `DATABASE_URL`
-in `.env` and applied migrations (`uv run rps-bot-migrate`). The connection pool is checked
-with a `SELECT 1` query at startup and closed on shutdown. The Telegram HTTP session is
-also explicitly closed. `SIGINT`/`SIGTERM` signals are handled in `main.py`: polling stops,
-the in-flight handler is allowed to complete within a time limit, the worker is then
-cancelled, and PostgreSQL and HTTP resources are closed.
-
-## Bot Commands
-
-- `/start`: displays a welcome message, a description, and an inline test button.
-- `/help`: displays help information.
-- `/ping`: checks bot availability and displays an inline button.
-- `/game`: creates an independent game in a group or supergroup, with game mode and round
-  duration selection, a lobby with a player limit, and the “Join”, “Leave”, “Start Game”,
-  and “Cancel Game” buttons. All changes are displayed by editing the original game card.
-  After the game starts, a round becomes active only once its card has been confirmed as
-  displayed. Votes remain hidden until the round ends, surrender is confirmed in a private
-  chat, and a tie triggers a new round. Round deadlines for timed games and 24-hour
-  inactivity are handled by the background worker using PostgreSQL data. The initiator
-  can stop an active game using a card button or `/stop`. The bot also displays the choices
-  and result of the previous round and retries card delivery through the outbox after
-  transient Telegram errors.
-- `/duel`: reply to another user's message to create a quick two-player duel, with game
-  mode and duration selection and an invitation card containing the “Accept”, “Decline”,
-  and “Withdraw Challenge” buttons. The duel starts automatically when the recipient
-  accepts. Challenges to oneself, bots, and users who cannot be identified are rejected.
-- The “Rematch” button on a completed (`FINISHED`) game card is available only to the
-  original initiator. It creates a new independent session with a new ID and card:
-  a group game opens a `LOBBY` with the current player limit and a copy of the game mode
-  and timer settings, while a duel sends a new invitation to the same opponent.
-  Players from the previous game are not carried over automatically.
-- After successful delivery of the final game card, the worker deletes transient votes,
-  rounds, and round participation records for the completed game, while preserving the
-  terminal result, players, and reasons for forfeits. Pending delivery prevents cleanup.
-- `/stop`: stops an unfinished game (including a pending duel invitation) in a group.
-  Use it in reply to the game card, specify the `#XXXX` game code, or omit the target if
-  the initiator has exactly one active game in the topic. If multiple games are active,
-  the bot privately asks the initiator to specify the target and cancels nothing.
-- Pressing a button edits the message and sends an individual response via `callback.answer`.
-
-Commands are available in private chats, groups, and supergroups, including the
-`/help@bot_username` format. There is no global message echo. User names are escaped
-before being sent with `parse_mode=HTML`.
-
-If privacy mode is enabled for the bot in `@BotFather` and ordinary group commands do
-not reach the bot, use commands that mention the bot (`/help@bot_username`) or change
-the privacy mode setting for the test bot.
-
-## Reliability, Security, and Observability
-
-- Incoming Telegram updates are stored in PostgreSQL (`inbox`) before the offset is
-  acknowledged by the next `getUpdates` call. Updates are processed from a durable queue,
-  and `update_id` is deduplicated using a unique key. Game transitions and game creation
-  mark the inbox update in the same transaction as the state change and outbox write.
-- Transient processing errors are retried with a configurable delay and attempt limit
-  (`INBOX_MAX_ATTEMPTS`), after which the event is marked as `failed` without entering
-  an infinite retry loop. Payloads of successful and failed updates are cleaned up by
-  the worker according to `INBOX_RETENTION_SECONDS`.
-- Telegram `429` responses are handled using `retry_after` during polling and card
-  delivery. Network and server errors during card creation are treated as uncertain
-  outcomes and are not retried blindly: a game in `CREATING` without a confirmed card
-  expires after `CREATING_CARD_TIMEOUT_SECONDS`, transitioning to `EXPIRED` with
-  `finish_reason=system_failure`, without a game result or forfeits, and with an individual
-  notification to the initiator. Transient errors displaying a game or round card do not
-  start the timer and are retried through the outbox.
-- Rate limits are applied using the `(chat_id, user_id)` key for game creation (`/game`,
-  `/duel`, “Rematch”) and invalid requests (forged, outdated, or malformed callbacks and
-  incorrect command usage). Permission checks and ordinary game actions do not consume
-  the invalid request rate limit.
-- JSON logs contain structured fields (`event_type`, `game_id`, `round_id`, `update_id`,
-  `status`, `duration`, `error_code`). Secrets are redacted from messages, tracebacks, and
-  extra fields. Metrics for sessions by status, inbox/outbox, overdue rounds, processing
-  and delivery delays, 429 responses, and database errors are aggregated in-process and
-  published by the worker as a `metrics_snapshot` event.
-- The application runs as an unprivileged user inside the container. PostgreSQL in Compose
-  does not expose its port externally. For public deployments, a separate least-privilege
-  database role for runtime operations (with a separate role for migrations), TLS for
-  database connections, and secret rotation are recommended. Local Compose uses a single
-  database user for development convenience.
-
-## Checks
-
-```bash
-uv run pytest -m "not integration" -q
+uv run pybabel compile -d src/rps_bot/locales -D messages
+uv run python scripts/check_i18n.py
+uv run python scripts/check_secrets.py
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
-uv run python scripts/check_secrets.py
+uv run pytest -m "not integration" -q
 ```
 
-Integration tests require a separate PostgreSQL instance and the `TEST_DATABASE_URL`
-environment variable:
+Integration tests need a **separate PostgreSQL test instance**. Replace the sample connection string with your test credentials.
+
+**Linux and macOS**
 
 ```bash
-# Linux/macOS
 TEST_DATABASE_URL=postgresql://rps:change-me-locally@localhost:5432/postgres uv run pytest -m integration -q
+```
 
-# PowerShell
+**PowerShell**
+
+```powershell
 $env:TEST_DATABASE_URL = "postgresql://rps:change-me-locally@localhost:5432/postgres"
 uv run pytest -m integration -q
 ```
 
-For local testing, a separate PostgreSQL instance with its port bound to the loopback
-interface can be started temporarily. Automated Telegram tests use a Bot API test double
-and do not verify actual integration with Telegram. Manual testing requires a valid
-`BOT_TOKEN` for a separate test bot and running it in a test group.
+[GitHub Actions](.github/workflows/ci.yml) runs the checks, PostgreSQL integration tests, and the app image build. Automated Telegram tests use a Bot API test double. Use the test round above to check live delivery and button behavior.
 
-CI (`.github/workflows/ci.yml`) runs `uv sync --locked`, secret scanning, Ruff linting,
-format checks, mypy, unit tests, PostgreSQL integration tests, and `docker compose build app`.
-Local verification of CI components and the final acceptance criteria (AC) and readiness
-matrix are documented in `docs/RELEASE_READINESS.md`.
+</details>
+
+---
+
+**[🎮 Add me to your group](https://t.me/rps_dispute_bot?startgroup)** · I'll referee. You bring the pizza. 🍕

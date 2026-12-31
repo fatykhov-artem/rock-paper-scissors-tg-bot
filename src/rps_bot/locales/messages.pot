@@ -1,0 +1,1470 @@
+# Translations template for RPS Bot.
+# Copyright (C) 2026 RPS Bot contributors
+# This file is distributed under the same license as the RPS Bot project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: RPS Bot 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-31 08:23+0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/rps_bot/telegram/command_menu.py:24
+msgid "Welcome and main menu"
+msgstr ""
+
+#: src/rps_bot/telegram/command_menu.py:25
+msgid "How to play"
+msgstr ""
+
+#: src/rps_bot/telegram/command_menu.py:26
+msgid "Game rules"
+msgstr ""
+
+#: src/rps_bot/telegram/command_menu.py:27
+msgid "Change language"
+msgstr ""
+
+#: src/rps_bot/telegram/command_menu.py:28
+msgid "Check bot availability"
+msgstr ""
+
+#: src/rps_bot/telegram/command_menu.py:29
+msgid "Create a group game"
+msgstr ""
+
+#: src/rps_bot/telegram/command_menu.py:30
+msgid "Challenge a player to a duel"
+msgstr ""
+
+#: src/rps_bot/telegram/command_menu.py:31
+msgid "Stop your game"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:27
+msgid "Could not load the game"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:28
+msgid "Try opening it a bit later."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:31
+msgid "Could not confirm the change"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:32
+msgid "Check the game state in the card."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:35
+msgid "Could not send the confirmation"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:36
+msgid "Open a private chat with me, send /start, and press “Surrender” again."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:39
+msgid "Telegram temporarily limited sending"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:40
+msgid ""
+"Wait. If sending is not confirmed, the rematch will close without a "
+"result."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:43
+msgid "Card sending is not confirmed"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:44
+msgid ""
+"Check the chat. Without confirmation, the rematch will close without a "
+"result."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:47
+msgid "Could not send the rematch card"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:48
+msgid "Try again a bit later."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:51
+msgid "Could not save the sent card"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:52
+msgid "Do not use the new card. Return to the previous game results."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:55
+msgid "Could not send the list"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:56
+msgid "Open a private chat with me, send /start, and repeat the request."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:59
+msgid "Could not display the game"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:60
+msgid "Check the card a bit later."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:63
+msgid "Something went wrong"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:64
+msgid "Check the game state. If the error repeats, save its code."
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:69
+msgid "error"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:70
+msgid "unknown"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:71
+msgid "pending"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:208
+#, python-brace-format
+msgid "⚠️ <b>{summary}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:209
+#, python-brace-format
+msgid "<i>{next_step}</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:219
+#, python-brace-format
+msgid "🎮 <code>#{code} · Round {round}</code>"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:225
+#, python-brace-format
+msgid "🎮 <code>#{code}</code>"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:228
+#, python-brace-format
+msgid "🔎 Error code · <code>{error_id}</code>"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:237
+#, python-brace-format
+msgid ""
+"⚠️ {summary}\n"
+"{next_step}\n"
+"🔎 {error_id}"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:246
+#, python-brace-format
+msgid "🐞 Error · {error_code}"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:251
+#, python-brace-format
+msgid "Action · {action}"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:253
+#, python-brace-format
+msgid "Game · #{code}"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:255
+#, python-brace-format
+msgid "Round · {round}"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:257
+#, python-brace-format
+msgid "State · {state}"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:260
+#, python-brace-format
+msgid "Result · {result}"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:264
+#, python-brace-format
+msgid "UTC time · {time}"
+msgstr ""
+
+#: src/rps_bot/telegram/error_reporting.py:265
+#, python-brace-format
+msgid "Error code · {error_id}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:101
+msgid "Rock"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:103
+msgid "Scissors"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:104
+msgid "Paper"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:109
+#: src/rps_bot/telegram/game_views.py:243
+msgid "🏆 One winner"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:111
+#: src/rps_bot/telegram/game_views.py:244
+msgid "💀 One loser"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:112
+msgid "not selected"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:116
+msgid "One winner"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:116
+msgid "One loser"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:121
+msgid "30 sec"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:123
+msgid "1 min"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:124
+msgid "unlimited"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:129
+#: src/rps_bot/telegram/game_views.py:137
+msgid "30 seconds"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:131
+#: src/rps_bot/telegram/game_views.py:139
+msgid "1 minute"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:132
+msgid "Unlimited"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:140
+msgid "♾️ Unlimited"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:155
+msgid "surrender"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:157
+msgid "time ran out"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:158
+msgid "technical loss"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:189
+#: src/rps_bot/telegram/game_views.py:216
+#, python-brace-format
+msgid "Player {position}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:263
+#: src/rps_bot/telegram/game_views.py:277
+#: src/rps_bot/telegram/game_views.py:1499
+msgid "◀️ Back"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:282
+msgid "⚔️ Send challenge"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:282 src/rps_bot/telegram/keyboards.py:89
+msgid "🎮 Create game"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:289
+#, python-brace-format
+msgid "{icon} Mode · {mode} ›"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:300
+#, python-brace-format
+msgid "⏱ Time · {time} ›"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:307
+msgid "❌ Cancel"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:318
+#, python-brace-format
+msgid ""
+"🎯 <b>Who are we looking for?</b>\n"
+"<code>#{code}</code>\n"
+"\n"
+"🏆 <b>One winner</b>\n"
+"Round winners advance.\n"
+"\n"
+"💀 <b>One loser</b>\n"
+"Round winners leave the game, and losers continue."
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:331
+#, python-brace-format
+msgid ""
+"⏱ <b>Round time</b>\n"
+"<code>#{code}</code>\n"
+"\n"
+"<i>If time runs out before your move, you get a technical loss.</i>\n"
+"\n"
+"With no limit you can think longer. After 24 hours without activity, a "
+"started game will close."
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:342
+#: src/rps_bot/telegram/game_views.py:575
+#: src/rps_bot/telegram/game_views.py:1334
+msgid "Player 1"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:345
+#: src/rps_bot/telegram/game_views.py:1333
+msgid "Player 2"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:347
+#, python-brace-format
+msgid ""
+"⚔️ <b>New duel</b>\n"
+"<code>#{code}</code>\n"
+"\n"
+"👑 <i>Challenger</i> <b>{owner}</b>\n"
+"🎯 <i>Opponent</i> <b>{guest}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:358 src/rps_bot/telegram/messages.py:24
+#, python-brace-format
+msgid "{n} player"
+msgid_plural "{n} players"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/rps_bot/telegram/game_views.py:360
+#, python-brace-format
+msgid ""
+"🎮 <b>New game</b>\n"
+"<code>#{code}</code>\n"
+"\n"
+"<i>You can open sign-up right away or change the settings.</i>\n"
+"{separator}\n"
+"👑 <i>Creator</i> <b>{owner}</b>\n"
+"👥 <i>Up to</i> <b>{max_players}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:379
+msgid "⚔️ Accept"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:380
+msgid "❌ Decline"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:382
+msgid "↩️ Withdraw challenge"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:393
+msgid "📋 Game details"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:400
+msgid "🔄 Rematch"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:413
+msgid "➕ Join"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:414
+msgid "🚪 Leave"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:421
+#, python-brace-format
+msgid "👥 All players · {count}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:430
+msgid "▶️ Start game"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:431
+msgid "❌ Cancel game"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:466
+#, python-brace-format
+msgid "👥 Players · {count}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:475
+#, python-brace-format
+msgid "📋 Round {round}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:485
+msgid "🏳️ Surrender"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:486
+msgid "⛔ Stop game"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:502
+msgid "🏳️ Yes, surrender"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:510
+msgid "🎮 Continue game"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:525
+#, python-brace-format
+msgid ""
+"🏳️ <b>Want to surrender?</b>\n"
+"<code>#{code} · Round {round}</code>\n"
+"\n"
+"You will leave the game and receive a <b>technical loss</b>.\n"
+"<i>You won't be able to return to this game.</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:549
+#: src/rps_bot/telegram/game_views.py:652
+#: src/rps_bot/telegram/game_views.py:994
+#: src/rps_bot/telegram/game_views.py:1087
+#: src/rps_bot/telegram/game_views.py:1165
+#: src/rps_bot/telegram/game_views.py:1171
+#: src/rps_bot/telegram/game_views.py:1580
+#: src/rps_bot/telegram/game_views.py:1625
+#: src/rps_bot/telegram/game_views.py:1629
+msgid "Player"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:576
+#, python-brace-format
+msgid "👑 <i>Creator</i> <b>{owner}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:588
+msgid "All spots are taken. You can start!"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:590
+msgid "At least one more player is needed to start"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:592
+msgid "Once everyone is ready, the creator will start the game"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:596
+#, python-brace-format
+msgid ""
+"🎮 <b>Rock, Paper, Scissors</b>\n"
+"<code>#{code}</code>\n"
+"<i>Gathering the group!</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:600
+#, python-brace-format
+msgid ""
+"<b>{mode}</b>\n"
+"⏱ <i>Per round</i> <b>{timeout}</b>\n"
+"\n"
+"👥 <b>Players {count}/{max_players}</b>\n"
+"{roster}\n"
+"\n"
+"<i>{hint}</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:615
+#, python-brace-format
+msgid ""
+"{header}\n"
+"{separator}\n"
+"{settings}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:688
+msgid "winner"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:688
+msgid "advanced"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:689
+msgid "eliminated"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:692
+msgid "safe"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:693
+msgid "loser"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:693
+msgid "continue"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:699
+msgid "Rock beats scissors!"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:701
+msgid "Scissors beats paper!"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:702
+msgid "Paper covers rock!"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:710
+msgid " · <i>Everyone chose the same sign</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:712
+msgid " · <i>All three signs appeared</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:713
+#, python-brace-format
+msgid "🤝 Draw! Playing another round{reason}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:715
+#, python-brace-format
+msgid "<i>{phrase}</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:717
+msgid "<i>Technical loss decided the round</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:719
+msgid "<i>Round without a result</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:720
+#: src/rps_bot/telegram/game_views.py:1553
+msgid "<i>Round not finished</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:735
+msgid " · <i>eliminated</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:737
+msgid " · <i>winner</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:741
+msgid " · <i>safe</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:743
+msgid " · <i>loser</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:744
+msgid " · <i>continue playing</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:751
+#: src/rps_bot/telegram/game_views.py:1061
+#: src/rps_bot/telegram/game_views.py:1637
+#: src/rps_bot/telegram/game_views.py:1704
+#, python-brace-format
+msgid "{icon} {name} · {reason}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:754
+#, python-brace-format
+msgid " · {sign} not counted"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:817
+#, python-brace-format
+msgid "— <b>No sign · {count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:830
+#, python-brace-format
+msgid "— No sign · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:839
+#, python-brace-format
+msgid "🏆 Winner · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:842
+#, python-brace-format
+msgid "✅ Advanced · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:845
+#, python-brace-format
+msgid "❌ Eliminated · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:848
+#, python-brace-format
+msgid "✅ Safe · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:851
+#, python-brace-format
+msgid "💀 Loser · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:855
+#, python-brace-format
+msgid "▶️ Continue playing · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:863
+#: src/rps_bot/telegram/game_views.py:1072
+#, python-brace-format
+msgid "⚠️ Technical losses · {count}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:890
+#, python-brace-format
+msgid "⚔️ <b>Duel · Round {round}</b> · <code>#{code}</code>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:896
+#, python-brace-format
+msgid "🎮 <b>Round {round}</b> · <code>#{code}</code>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:902
+#, python-brace-format
+msgid ""
+"{title}\n"
+"<b>{mode}</b>\n"
+"⏱ <i>Per round</i> <b>{timeout}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:911
+#, python-brace-format
+msgid "⏳ Preparing round {round}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:944
+#, python-brace-format
+msgid "🎯 <b>Choices made {voted}/{active}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:963
+#, python-brace-format
+msgid "Round {round} results"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:969
+msgid "🔒 <i>Choose a sign. It cannot be changed.</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1001
+#: src/rps_bot/telegram/game_views.py:1025
+#: src/rps_bot/telegram/game_views.py:1037
+msgid "⏳ Tallying results"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1004
+#, python-brace-format
+msgid "⏳ <i>Waiting for move</i> · {names}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1011
+#, python-brace-format
+msgid "⏳ <i>Still waiting for a move</i> <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1057
+#: src/rps_bot/telegram/game_views.py:1634
+#, python-brace-format
+msgid "❌ {name} · eliminated"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1071
+#, python-brace-format
+msgid "⚠️ Eliminated · {count}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1103
+#: src/rps_bot/telegram/game_views.py:1631
+msgid "⚠️ <b>Technical losses</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1110
+msgid "🏳️ Surrendered"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1112
+msgid "⌛ Time ran out"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1114
+msgid "⚠️ Technical loss"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1115
+#, python-brace-format
+msgid "{label} · {names}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1122
+#: src/rps_bot/telegram/game_views.py:1476
+#: src/rps_bot/telegram/game_views.py:1692
+#, python-brace-format
+msgid "⚠️ <b>Technical losses · {count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1162
+msgid "🏁 <b>Game finished without a result</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1167
+#, python-brace-format
+msgid "🏆 <b>Technical win · {name}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1168
+#, python-brace-format
+msgid "🏆 <b>Winner · {name}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1169
+msgid "🏁 <b>No winner</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1173
+#, python-brace-format
+msgid "🏳️ <b>Technical loss · {name}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1174
+#, python-brace-format
+msgid "💀 <b>Loser · {name}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1175
+msgid "🏁 <b>No loser determined</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1186
+msgid "<i>Nobody managed to make a move</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1188
+msgid "<i>One player remained, but they did not lose the round</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1194
+#, python-brace-format
+msgid "👥 Players · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1198
+#, python-brace-format
+msgid "🎯 Rounds · <b>{count}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1207
+#, python-brace-format
+msgid "Last round · {round}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1231
+msgid "⚔️ Challenge declined"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1232
+msgid "The duel did not start."
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1234
+msgid "↩️ Challenge withdrawn"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1235
+msgid "The creator withdrew the invitation."
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1239
+msgid "⛔ Duel stopped"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1239
+msgid "⛔ Game stopped"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1240
+msgid "The creator stopped the game. There is no result."
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1242
+msgid "❌ Duel cancelled"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1243
+msgid "The challenge was not sent."
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1245
+msgid "❌ Game cancelled"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1246
+msgid "The creator cancelled the game before it started."
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1248
+#: src/rps_bot/telegram/game_views.py:1268
+#: src/rps_bot/telegram/game_views.py:1283
+#: src/rps_bot/telegram/game_views.py:1294
+#, python-brace-format
+msgid ""
+"<b>{title}</b>\n"
+"<code>#{code}</code>\n"
+"<i>{reason}</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1260
+#, python-brace-format
+msgid "⚠️ {title}"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1276
+#: src/rps_bot/telegram/game_views.py:1290
+msgid "⌛ Game closed"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1278
+msgid "Setup time is over. Start again with /duel"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1280
+msgid "Setup time is over. Start again with /game"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1291
+msgid "Nobody made a move for 24 hours. There is no result."
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1338
+#, python-brace-format
+msgid ""
+"⚔️ <b>Duel challenge!</b>\n"
+"<code>#{code}</code>\n"
+"\n"
+"<b>{guest}</b>, <b>{owner}</b> challenges you!\n"
+"{separator}\n"
+"<b>{mode}</b>\n"
+"⏱ <i>Per round</i> <b>{timeout}</b>\n"
+"\n"
+"<i>Accept the challenge? The first round starts immediately.</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1468
+msgid "<b>No sign</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1508
+msgid "Next ▶️"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1519
+msgid "Close"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1547
+#, python-brace-format
+msgid ""
+"📋 <b>Round {round} results</b>\n"
+"<code>#{code} · {page}/{pages}</code>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1590
+#, python-brace-format
+msgid "👥 <b>Players · {count}/{max_players}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1623
+msgid "✅ <b>Choices made</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1627
+msgid "⏳ <b>Still choosing</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1649
+#, python-brace-format
+msgid "👥 <b>Round {round} · {voted}/{active}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1718
+msgid "🏁 <b>Game summary</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/game_views.py:1721
+#, python-brace-format
+msgid "📋 <b>Last round · {round}</b>"
+msgstr ""
+
+#: src/rps_bot/telegram/keyboards.py:34
+msgid "Check button"
+msgstr ""
+
+#: src/rps_bot/telegram/keyboards.py:80
+msgid "📖 Rules"
+msgstr ""
+
+#: src/rps_bot/telegram/keyboards.py:84
+msgid "❓ Help"
+msgstr ""
+
+#: src/rps_bot/telegram/keyboards.py:97 src/rps_bot/telegram/keyboards.py:114
+#: src/rps_bot/telegram/keyboards.py:131
+msgid "➕ Add to group"
+msgstr ""
+
+#: src/rps_bot/telegram/keyboards.py:149
+msgid "❓ Open bot"
+msgstr ""
+
+#: src/rps_bot/telegram/messages.py:18
+msgid "player"
+msgstr ""
+
+#: src/rps_bot/telegram/messages.py:23
+#, python-brace-format
+msgid "Hi, <b>{name}</b> 👋"
+msgstr ""
+
+#: src/rps_bot/telegram/messages.py:23
+msgid "Hi 👋"
+msgstr ""
+
+#: src/rps_bot/telegram/messages.py:26
+#, python-brace-format
+msgid ""
+"🎮 <b>Rock, Paper, Scissors!</b>\n"
+"\n"
+"{greeting}\n"
+"<i>Want to decide who gets coffee today?</i>\n"
+"\n"
+"👥 <b>Play with friends</b>\n"
+"Gather up to <b>{players}</b> in a group.\n"
+"\n"
+"⚔️ <b>Duel</b>\n"
+"Challenge a friend to a one-on-one match.\n"
+"{separator}\n"
+"Add me to a group and send /game there"
+msgstr ""
+
+#: src/rps_bot/telegram/messages.py:46
+msgid ""
+"🎮 <b>Rock, Paper, Scissors!</b>\n"
+"<i>Shall we play?</i>\n"
+"\n"
+"👥 /game · Gather a group\n"
+"⚔️ /duel · Challenge a friend to a duel\n"
+"\n"
+"<i>To start a duel, reply with /duel to your opponent's message.</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/messages.py:58
+#, python-brace-format
+msgid ""
+"❓ <b>How to play in a group</b>\n"
+"\n"
+"👥 <b>Gather a group</b>\n"
+"Send /game, choose the settings, and press “Create game”. You're already "
+"on the list. Once at least one more player joins, press “Start game”.\n"
+"\n"
+"🎯 <b>Join a game</b>\n"
+"Press “Join” before the game starts. In each round, choose your sign with"
+" the button under the card.\n"
+"\n"
+"⚔️ <b>Play one-on-one</b>\n"
+"Reply with /duel to your opponent's message. As soon as they accept the "
+"challenge, the first round starts.\n"
+"{separator}\n"
+"⛔ <b>Stop your game</b>\n"
+"Reply to its card with /stop or specify the code, e.g. /stop #A1B2\n"
+"\n"
+"📖 /rules · Modes and rules\n"
+"🎮 /start · Main menu"
+msgstr ""
+
+#: src/rps_bot/telegram/messages.py:83
+#, python-brace-format
+msgid ""
+"📖 <b>How to play</b>\n"
+"\n"
+"Choose a sign. Until the round ends, others only see that you have made a"
+" move. It cannot be changed.\n"
+"\n"
+"✊ Rock beats scissors\n"
+"✌️ Scissors beats paper\n"
+"✋ Paper covers rock\n"
+"\n"
+"<i>Even one rock beats five scissors.</i>\n"
+"🤝 If everyone chose the same sign or all three signs appear, we play "
+"another round.\n"
+"{separator}\n"
+"🏆 <b>One winner</b>\n"
+"The round winners advance. The last remaining player wins.\n"
+"\n"
+"💀 <b>One loser</b>\n"
+"The round winners leave the game. The losers continue until only one "
+"remains.\n"
+"{separator}\n"
+"⚠️ <b>Technical loss</b>\n"
+"If you surrender or miss your move because of the timer, you are out. If "
+"time runs out for everyone, the game ends without a result.\n"
+"\n"
+"In an ordinary game, the last player is not the loser just because the "
+"others surrendered or missed their move."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:11
+msgid "🎮 Add me to a group and send /game there"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:15
+msgid "⚔️ In a group, reply with /duel to your opponent's message."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:19
+msgid "⛔ In a group, reply with /stop to your game card."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:23
+msgid "🏓 Bot is online"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:27
+msgid "✅ Button works"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:31
+msgid "I don't know that command. See /help for the command list."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:35
+msgid "📖 Open a private chat with me and send /help"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:42
+msgid "👥 Sign-up is already open"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:46
+msgid "Open settings and check the mode and round time"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:50
+msgid "Setup is already complete. Open the game card."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:54 src/rps_bot/telegram/texts.py:238
+msgid "Duel setup is already complete"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:58
+msgid "⌛ Setup time is over. Start again with /game"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:62
+msgid "⌛ Setup time is over. Start again with /duel"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:66
+msgid "The game has already been cancelled"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:70
+msgid "The game cannot be cancelled right now"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:77
+msgid "🎮 You're in!"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:81
+msgid "You're already in the game"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:85
+msgid "All spots are taken. Try again later."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:89
+msgid "You left the player list"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:93
+msgid "You're not on the player list"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:97
+msgid "The game has already started"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:101
+msgid "👥 Invite at least one more player"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:105
+msgid "First press “Create game” in settings."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:109
+msgid "The game cannot be started right now"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:113
+msgid "The game has already started. Join the next one!"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:117
+msgid "You can join only while sign-up is open."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:121
+msgid "You can leave without forfeiting only before the game starts."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:128
+#, python-brace-format
+msgid "🎯 Your choice is accepted · {sign}"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:132
+msgid "Your choice is already accepted"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:136
+msgid "🔒 You've already made your choice. It cannot be changed."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:140
+msgid "⏳ The round hasn't started yet"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:144
+msgid "This round has already ended"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:148
+msgid "You're not playing in this round"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:152
+msgid "You cannot surrender right now"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:156
+msgid "🏳️ Confirm your surrender in a private chat with me."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:160
+msgid "🏳️ You surrendered. A technical loss has been recorded."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:164
+msgid "🎮 You're staying in the game!"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:168
+msgid "Surrender is already confirmed"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:172
+msgid "You've already surrendered in this round"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:176
+msgid "Only a started game can be stopped."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:180
+msgid "The game cannot be stopped right now"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:184
+msgid "The game has already ended"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:191
+msgid "🔄 Rematch created!"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:195
+msgid "A rematch can be started after the game ends."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:199
+msgid "Rematch is unavailable right now"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:206
+msgid "The challenge has already been sent"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:210
+msgid "⚔️ Challenge accepted! Starting the duel."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:214
+msgid "The challenge has already been accepted"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:218
+msgid "The challenge has already been declined"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:222
+msgid "The challenge has already been withdrawn"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:226
+msgid "The duel has already started"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:230
+msgid "This invitation is no longer active"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:234
+msgid "The challenge cannot be answered right now"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:242
+msgid "⚔️ Reply with /duel to your opponent's message."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:246
+msgid "I can't see who sent that message. Reply /duel to the player's own message"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:250
+msgid "A bot cannot be challenged. Choose another opponent."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:254
+msgid "You can't play yourself. Reply /duel to a friend's message."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:261
+msgid "Game not found. Check the code and chat topic."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:265
+msgid "Reply /stop to the game card or specify the code, e.g. /stop #A1B2"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:269
+msgid "You have no active games in this chat."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:274
+#, python-brace-format
+msgid ""
+"You have several games · {codes}. Reply /stop to the right card or send "
+"/stop #{example_code}"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:282
+#, python-brace-format
+msgid "⛔ Game #{code} stopped"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:286
+msgid "Too many new games. Try again a bit later."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:290
+msgid "Too many requests. Wait a bit."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:297
+msgid "Only the game creator can change settings."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:301
+msgid "Only the game creator can start the game."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:305
+msgid "Only the game creator can cancel the game."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:309
+msgid "Only the game creator can stop the game."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:313
+msgid "You created the game. To close sign-up, press “Cancel game”."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:317
+msgid "Only a participant of the current round can surrender."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:321
+msgid "Only the challenged player can answer the duel."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:325
+msgid "Only the creator of the previous game can start a rematch."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:329
+msgid "You can't use this action."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:333
+msgid "⌛ This button is outdated. Open the current game card."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:337
+msgid "This button is unavailable to you or outdated."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:341
+msgid "This button doesn't work. Open the game card."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:345
+msgid "The message is no longer available."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:349
+msgid "⌛ This action is outdated. Open the current game card."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:353
+msgid "Done, the action has already been completed."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:357
+msgid "Game not found."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:361
+msgid "This action is unavailable right now."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:368
+msgid "Open a private chat with me, send /start, and press the list button again"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:372
+msgid "These results are no longer available. Open the current game card"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:379
+msgid "Game not created"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:383
+msgid "Could not confirm the card was sent. Start a new game with /game."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:387
+msgid ""
+"Could not confirm the card was sent. Reply /duel to your opponent's "
+"message."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:400
+msgid ""
+"🌍 <b>Language</b>\n"
+"\n"
+"<i>Choose your language.</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:405
+msgid ""
+"🌍 <b>Group language</b>\n"
+"\n"
+"<i>Choose the language for public game cards and notifications.</i>"
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:411
+msgid "Language updated."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:415
+msgid "Only group administrators can change the group language."
+msgstr ""
+
+#: src/rps_bot/telegram/texts.py:419
+msgid "Unsupported language."
+msgstr ""
+
+#: src/rps_bot/telegram/handlers/game.py:742
+msgid "Could not confirm the move"
+msgstr ""
+
+#: src/rps_bot/telegram/handlers/game.py:743
+msgid "Check your status in the game card."
+msgstr ""
+
+#: src/rps_bot/telegram/handlers/game.py:1736
+msgid "Could not confirm the stop"
+msgstr ""
+
+#: src/rps_bot/telegram/handlers/game.py:1737
+msgid "Check whether the game is still running."
+msgstr ""
+

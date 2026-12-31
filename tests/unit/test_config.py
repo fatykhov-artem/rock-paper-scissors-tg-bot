@@ -209,3 +209,125 @@ def test_load_settings_reports_only_field_names(monkeypatch: pytest.MonkeyPatch,
     message = str(error.value)
     assert "database_url" in message
     assert "top-secret" not in message
+
+
+def test_transport_defaults_to_polling() -> None:
+    settings = Settings(
+        _env_file=None,
+        bot_token="123456:TEST_TOKEN",
+        database_url="postgresql://rps:secret@localhost:5432/rps",
+    )
+
+    assert settings.telegram_update_mode == "polling"
+    assert settings.polling_limit == 100
+    assert settings.webhook_public_url is None
+    assert settings.webhook_secret_token is None
+    assert settings.webhook_path == "/telegram/webhook"
+    assert settings.webhook_host == "0.0.0.0"
+    assert settings.webhook_port == 8080
+    assert settings.webhook_replace_existing is False
+
+
+def test_webhook_settings_validate_and_build_public_url() -> None:
+    settings = Settings(
+        _env_file=None,
+        bot_token="123456:TEST_TOKEN",
+        database_url="postgresql://rps:secret@localhost:5432/rps",
+        telegram_update_mode="WEBHOOK",
+        webhook_public_url="https://bot.example.test/prefix/",
+        webhook_path="/telegram/webhook",
+        webhook_host="127.0.0.1",
+        webhook_port=9443,
+        webhook_secret_token="super_secret-token_123",
+    )
+
+    assert settings.telegram_update_mode == "webhook"
+    assert settings.webhook_public_url == "https://bot.example.test/prefix"
+    assert settings.webhook_url == "https://bot.example.test/prefix/telegram/webhook"
+    assert settings.webhook_host == "127.0.0.1"
+    assert settings.webhook_port == 9443
+    assert settings.secret_values.count("super_secret-token_123") == 1
+    assert "super_secret-token_123" not in repr(settings)
+
+
+def test_webhook_settings_allow_http_only_for_localhost() -> None:
+    local = Settings(
+        _env_file=None,
+        bot_token="123456:TEST_TOKEN",
+        database_url="postgresql://rps:secret@localhost:5432/rps",
+        telegram_update_mode="webhook",
+        webhook_public_url="http://localhost:8080",
+        webhook_secret_token="local-secret",
+    )
+    assert local.webhook_url == "http://localhost:8080/telegram/webhook"
+
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            bot_token="123456:TEST_TOKEN",
+            database_url="postgresql://rps:secret@localhost:5432/rps",
+            telegram_update_mode="webhook",
+            webhook_public_url="http://example.test",
+            webhook_secret_token="local-secret",
+        )
+
+
+def test_webhook_mode_requires_public_url_and_secret() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            bot_token="123456:TEST_TOKEN",
+            database_url="postgresql://rps:secret@localhost:5432/rps",
+            telegram_update_mode="webhook",
+        )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("telegram_update_mode", "long-polling"),
+        ("polling_limit", "0"),
+        ("polling_limit", "101"),
+        ("webhook_public_url", "ftp://example.test/hook"),
+        ("webhook_public_url", "https://example.test/hook?x=1"),
+        ("webhook_path", "telegram/webhook"),
+        ("webhook_path", "/"),
+        ("webhook_path", "/hook?x=1"),
+        ("webhook_port", "0"),
+        ("webhook_port", "65536"),
+        ("webhook_secret_token", "secret with space"),
+        ("webhook_secret_token", "x" * 257),
+    ],
+)
+def test_transport_settings_reject_invalid_values(field: str, value: str) -> None:
+    values: dict[str, object] = {
+        "bot_token": "123456:TEST_TOKEN",
+        "database_url": "postgresql://rps:secret@localhost:5432/rps",
+    }
+    values[field] = value
+    if field in {"webhook_public_url", "webhook_path", "webhook_port", "webhook_secret_token"}:
+        values["telegram_update_mode"] = "webhook"
+        values.setdefault("webhook_public_url", "https://example.test")
+        values.setdefault("webhook_secret_token", "secret-token")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **values)
+
+
+def test_load_settings_reports_missing_webhook_fields(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("BOT_TOKEN", "123456:TEST_TOKEN")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://rps:secret@localhost:5432/rps")
+    monkeypatch.setenv("TELEGRAM_UPDATE_MODE", "webhook")
+    monkeypatch.delenv("WEBHOOK_PUBLIC_URL", raising=False)
+    monkeypatch.delenv("WEBHOOK_SECRET_TOKEN", raising=False)
+
+    with pytest.raises(ConfigurationError) as error:
+        load_settings()
+
+    message = str(error.value)
+    assert "webhook_public_url" in message
+    assert "webhook_secret_token" in message
+    assert "secret" not in message.replace("webhook_secret_token", "")

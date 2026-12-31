@@ -149,7 +149,8 @@ async def test_duel_command_rejects_invalid_targets_and_private_chat(
             thread_id=None,
         )
         assert any(
-            isinstance(item, SendMessage) and "Создать дуэль можно в группе" in (item.text or "")
+            isinstance(item, SendMessage)
+            and item.text == "⚔️ В группе ответь командой /duel на сообщение соперника."
             for item in private
         )
 
@@ -164,7 +165,7 @@ async def test_duel_command_rejects_invalid_targets_and_private_chat(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and "Ответьте /duel на сообщение пользователя" in (item.text or "")
+            and item.text == "⚔️ Ответь командой /duel на сообщение соперника."
             for item in no_reply
         )
 
@@ -181,7 +182,8 @@ async def test_duel_command_rejects_invalid_targets_and_private_chat(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and "Ответьте /duel на сообщение пользователя" in (item.text or "")
+            and item.text
+            == "Не вижу, кто отправил сообщение. Ответь /duel на сообщение самого игрока"
             for item in anonymous
         )
 
@@ -200,7 +202,7 @@ async def test_duel_command_rejects_invalid_targets_and_private_chat(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and "Нельзя вызвать бота" in (item.text or "")
+            and item.text == "Бота вызвать нельзя. Выбери другого соперника."
             for item in bot_reply
         )
 
@@ -219,7 +221,7 @@ async def test_duel_command_rejects_invalid_targets_and_private_chat(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and "Нельзя вызвать самого себя" in (item.text or "")
+            and item.text == "С собой сыграть не получится. Ответь /duel на сообщение друга."
             for item in self_reply
         )
         assert await repository.get("duel-1") is None
@@ -257,12 +259,13 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
             for item in command_requests
             if isinstance(item, SendMessage) and item.chat_id == CHAT_ID
         )
-        assert "Быстрая дуэль" in (config_card.text or "")
+        assert "⚔️ <b>Новая дуэль</b>" in (config_card.text or "")
+        assert "<code>#A1B2</code>" in (config_card.text or "")
         assert "Alice" in (config_card.text or "")
         assert "Bob" in (config_card.text or "")
         assert config_card.reply_markup is not None
         labels = [button.text for row in config_card.reply_markup.inline_keyboard for button in row]
-        assert "Отправить вызов" in labels
+        assert "⚔️ Отправить вызов" in labels
 
         denied = await click_game_callback(
             bot,
@@ -274,8 +277,8 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(denied).text == "Настроить игру может только её инициатор."
-        assert (await _get(repository, "duel-1")).game.mode is None
+        assert answer_callback(denied).text == "Настройки меняет только создатель игры."
+        assert (await _get(repository, "duel-1")).game.mode is GameMode.WIN
 
         pending, create_requests = await _configure_duel(
             bot,
@@ -291,14 +294,14 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
         assert pending.game.current_round is None
         invitation_edit = last_edit(create_requests)
         assert invitation_edit is not None
-        assert "Вызов на дуэль #A1B2" in (invitation_edit.text or "")
-        assert "Кто вызывает: Alice" in (invitation_edit.text or "")
-        assert "Кого вызывает: Bob" in (invitation_edit.text or "")
+        assert "⚔️ <b>Вызов на дуэль!</b>" in (invitation_edit.text or "")
+        assert "<code>#A1B2</code>" in (invitation_edit.text or "")
+        assert "<b>Bob</b>, тебя вызывает <b>Alice</b>!" in (invitation_edit.text or "")
         assert invitation_edit.reply_markup is not None
         invitation_labels = [
             button.text for row in invitation_edit.reply_markup.inline_keyboard for button in row
         ]
-        assert invitation_labels == ["Принять", "Отклонить", "Отозвать вызов"]
+        assert invitation_labels == ["⚔️ Принять", "❌ Отклонить", "↩️ Отозвать вызов"]
 
         third_accept = await click_game_callback(
             bot,
@@ -312,7 +315,7 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
         )
         assert (
             answer_callback(third_accept).text
-            == "Принять или отклонить вызов может только адресат."
+            == "Ответить может только тот, кого вызвали на дуэль."
         )
         assert (await _get(repository, "duel-1")).game.status is GameStatus.DUEL_PENDING
 
@@ -328,7 +331,7 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
         )
         assert (
             answer_callback(initiator_accept).text
-            == "Принять или отклонить вызов может только адресат."
+            == "Ответить может только тот, кого вызвали на дуэль."
         )
         assert (await _get(repository, "duel-1")).game.status is GameStatus.DUEL_PENDING
 
@@ -342,9 +345,7 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
             user_id=3,
             name="Cara",
         )
-        assert (
-            answer_callback(pending_join).text == "Присоединиться можно только к открытому лобби."
-        )
+        assert answer_callback(pending_join).text == "Присоединиться можно только во время набора."
         assert (await _get(repository, "duel-1")).game.status is GameStatus.DUEL_PENDING
 
         accepted = await click_game_callback(
@@ -357,7 +358,7 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(accepted).text == "Вызов принят. Дуэль началась."
+        assert answer_callback(accepted).text == "⚔️ Вызов принят! Начинаем дуэль."
         active = await _get(repository, "duel-1")
         assert active.game.status is GameStatus.IN_PROGRESS
         assert active.game.current_round is not None
@@ -370,8 +371,8 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
         assert active.display_names[2] == "Bob"
         active_edit = last_edit(accepted)
         assert active_edit is not None
-        assert "Игра #A1B2 · Раунд 1" in (active_edit.text or "")
-        assert "Выбор сделали: 0/2" in (active_edit.text or "")
+        assert "⚔️ <b>Дуэль · Раунд 1</b> · <code>#A1B2</code>" in (active_edit.text or "")
+        assert "🎯 <b>Сделали выбор 0/2</b>" in (active_edit.text or "")
         assert active_edit.reply_markup is not None
 
         duplicate = await click_game_callback(
@@ -384,7 +385,7 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(duplicate).text == "Дуэль уже запущена."
+        assert answer_callback(duplicate).text == "Дуэль уже началась"
         assert last_edit(duplicate) is None
         after_duplicate = await _get(repository, "duel-1")
         assert len(after_duplicate.game.rounds) == 1
@@ -400,7 +401,7 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
             user_id=3,
             name="Cara",
         )
-        assert answer_callback(forged_join).text == "Игра уже запущена. Присоединиться нельзя."
+        assert answer_callback(forged_join).text == "Игра уже началась. Присоединяйся к следующей!"
         assert (await _get(repository, "duel-1")).game.status is GameStatus.IN_PROGRESS
 
         first_vote = await click_game_callback(
@@ -417,7 +418,7 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(first_vote).text == "Ваш выбор принят: ✊ Камень."
+        assert answer_callback(first_vote).text == "🎯 Твой выбор принят · ✊ Камень"
         after_first = await _get(repository, "duel-1")
         final_vote = await click_game_callback(
             bot,
@@ -433,7 +434,7 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(final_vote).text == "Ваш выбор принят: ✌️ Ножницы."
+        assert answer_callback(final_vote).text == "🎯 Твой выбор принят · ✌️ Ножницы"
         finished = await _get(repository, "duel-1")
         assert finished.game.status is GameStatus.FINISHED
         assert finished.game.result_user_id == 1
@@ -442,10 +443,10 @@ async def test_duel_invite_accept_auto_starts_and_uses_shared_engine(
         assert finished.game.get_player(2).status is PlayerStatus.ELIMINATED
         final_card = last_edit(final_vote)
         assert final_card is not None
-        assert "Победитель: Alice" in (final_card.text or "")
+        assert "🏆 <b>Победитель · Alice</b>" in (final_card.text or "")
         assert final_card.reply_markup is not None
         assert any(
-            button.text == "Реванш"
+            button.text == "🔄 Реванш"
             for row in final_card.reply_markup.inline_keyboard
             for button in row
         )
@@ -494,7 +495,7 @@ async def test_duel_decline_withdraw_and_stop_pending(
                 name=name,
             )
             assert (
-                answer_callback(denied).text == "Принять или отклонить вызов может только адресат."
+                answer_callback(denied).text == "Ответить может только тот, кого вызвали на дуэль."
             )
         target_cancel = await click_game_callback(
             bot,
@@ -506,7 +507,7 @@ async def test_duel_decline_withdraw_and_stop_pending(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(target_cancel).text == "Отменить игру может только её инициатор."
+        assert answer_callback(target_cancel).text == "Отменить игру может только её создатель."
         assert (await _get(repository, "duel-1")).game.status is GameStatus.DUEL_PENDING
 
         declined = await click_game_callback(
@@ -519,7 +520,7 @@ async def test_duel_decline_withdraw_and_stop_pending(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(declined).text == "Вызов отклонён."
+        assert answer_callback(declined).text is None
         cancelled = await _get(repository, "duel-1")
         assert cancelled.game.status is GameStatus.CANCELLED
         assert cancelled.game.finish_reason is FinishReason.NO_PRIMARY_RESULT
@@ -528,7 +529,8 @@ async def test_duel_decline_withdraw_and_stop_pending(
         assert cancelled.game.get_player(1).status is PlayerStatus.NO_RESULT
         cancelled_edit = last_edit(declined)
         assert cancelled_edit is not None
-        assert "Вызов на дуэль отклонён" in (cancelled_edit.text or "")
+        assert "<b>⚔️ Вызов отклонён</b>" in (cancelled_edit.text or "")
+        assert "Дуэль не началась." in (cancelled_edit.text or "")
         assert cancelled_edit.reply_markup is None
 
         repeated = await click_game_callback(
@@ -541,7 +543,7 @@ async def test_duel_decline_withdraw_and_stop_pending(
             user_id=2,
             name="Bob",
         )
-        assert answer_callback(repeated).text == "Вызов уже неактуален."
+        assert answer_callback(repeated).text == "Это приглашение больше не действует"
         assert last_edit(repeated) is None
         assert (await _get(repository, "duel-1")).version == cancelled.version
 
@@ -571,15 +573,15 @@ async def test_duel_decline_withdraw_and_stop_pending(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(withdrawn).text == "Вызов отозван."
+        assert answer_callback(withdrawn).text is None
         cancelled_second = await _get(repository, "duel-2")
         assert cancelled_second.game.status is GameStatus.CANCELLED
-        assert cancelled_second.game.finish_reason is FinishReason.CANCELLED_BY_INITIATOR
+        assert cancelled_second.game.finish_reason is FinishReason.INVITATION_WITHDRAWN
         assert cancelled_second.game.result_user_id is None
         withdrawn_edit = last_edit(withdrawn)
         assert withdrawn_edit is not None
-        assert "Инициатор отменил игру" in (withdrawn_edit.text or "")
-        assert "Основного результата нет" in (withdrawn_edit.text or "")
+        assert "<b>↩️ Вызов отозван</b>" in (withdrawn_edit.text or "")
+        assert "Создатель отозвал приглашение." in (withdrawn_edit.text or "")
         assert withdrawn_edit.reply_markup is None
 
         third, _ = await _send_duel(
@@ -609,15 +611,16 @@ async def test_duel_decline_withdraw_and_stop_pending(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and "Игра #E5F6 остановлена." in (item.text or "")
+            and item.text == "⛔ Игра #E5F6 остановлена"
             for item in stop_requests
         )
         stopped = await _get(repository, "duel-3")
         assert stopped.game.status is GameStatus.CANCELLED
-        assert stopped.game.finish_reason is FinishReason.CANCELLED_BY_INITIATOR
+        assert stopped.game.finish_reason is FinishReason.STOPPED_BY_INITIATOR
         stop_edit = last_edit(stop_requests)
         assert stop_edit is not None
-        assert "Игра отменена" in (stop_edit.text or "")
+        assert "<b>⛔ Дуэль остановлена</b>" in (stop_edit.text or "")
+        assert "Создатель остановил партию. Результата нет." in (stop_edit.text or "")
         assert pending_third.game.status is GameStatus.DUEL_PENDING
     finally:
         await database.close()
@@ -674,13 +677,14 @@ async def test_stopped_active_duel_card_reports_stop_not_withdraw(
             user_id=1,
             name="Alice",
         )
-        assert answer_callback(stopped).text == "Игра остановлена."
+        assert answer_callback(stopped).text is None
         cancelled = await _get(repository, "duel-1")
         assert cancelled.game.status is GameStatus.CANCELLED
         assert cancelled.rounds_count == 1
         stopped_card = last_edit(stopped)
         assert stopped_card is not None
-        assert "Инициатор остановил дуэль" in (stopped_card.text or "")
+        assert "<b>⛔ Дуэль остановлена</b>" in (stopped_card.text or "")
+        assert "Создатель остановил партию. Результата нет." in (stopped_card.text or "")
         assert "отозвал вызов" not in (stopped_card.text or "")
         assert stopped_card.reply_markup is None
     finally:

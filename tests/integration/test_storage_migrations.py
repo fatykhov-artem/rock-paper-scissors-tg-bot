@@ -17,7 +17,13 @@ async def test_initial_storage_migration_applies_and_is_idempotent(
     first = await apply_migrations(temporary_database, MIGRATIONS_DIR)
     second = await apply_migrations(temporary_database, MIGRATIONS_DIR)
 
-    assert [migration.version for migration in first] == ["0001", "0002", "0003"]
+    assert [migration.version for migration in first] == [
+        "0001",
+        "0002",
+        "0003",
+        "0004",
+        "0005",
+    ]
     assert second == []
 
     connection = await asyncpg.connect(temporary_database)
@@ -36,8 +42,15 @@ async def test_initial_storage_migration_applies_and_is_idempotent(
             "inbox",
             "outbox",
             "schema_migrations",
+            "language_preferences",
         }.issubset(tables)
         versions = await connection.fetch("SELECT version FROM schema_migrations ORDER BY version")
-        assert [str(row["version"]) for row in versions] == ["0001", "0002", "0003"]
+        assert [str(row["version"]) for row in versions] == [
+            "0001",
+            "0002",
+            "0003",
+            "0004",
+            "0005",
+        ]
     finally:
         await connection.close()

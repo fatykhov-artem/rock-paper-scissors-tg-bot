@@ -67,9 +67,13 @@ async def test_worker_expires_uncertain_creating_game_and_notifies_initiator(
         notifications = [item for item in session.requests if isinstance(item, SendMessage)]
         assert len(notifications) == 1
         assert notifications[0].chat_id == 1
-        assert "Не удалось подтвердить создание карточки игры #A1B2" in (
-            notifications[0].text or ""
+        notice_text = notifications[0].text or ""
+        assert "⚠️ <b>Игра не создана</b>" in notice_text
+        assert "Не удалось подтвердить отправку карточки. Начни новую игру командой /game." in (
+            notice_text
         )
+        assert "#A1B2" in notice_text
+        assert "🔎 Код ошибки · <code>RPS-" in notice_text
         assert not any(item.chat_id == CHAT_ID for item in notifications)
         counters = metrics.snapshot()["counters"]
         assert counters["games_creating_expired_total"] == 1
@@ -117,7 +121,8 @@ async def test_ambiguous_initial_send_is_kept_for_recovery_expiry(
             item for item in session.requests if isinstance(item, SendMessage) and item.chat_id == 1
         ]
         assert len(personal_notices) == 1
-        assert "Не удалось подтвердить создание карточки" in (personal_notices[0].text or "")
+        assert "⚠️ <b>Игра не создана</b>" in (personal_notices[0].text or "")
+        assert "Не удалось подтвердить отправку карточки" in (personal_notices[0].text or "")
     finally:
         await database.close()
 
@@ -162,7 +167,8 @@ async def test_initial_send_rate_limit_is_kept_for_recovery_expiry(
         assert any(
             isinstance(item, SendMessage)
             and item.chat_id == 1
-            and "Не удалось подтвердить создание карточки" in (item.text or "")
+            and "⚠️ <b>Игра не создана</b>" in (item.text or "")
+            and "Не удалось подтвердить отправку карточки" in (item.text or "")
             for item in session.requests
         )
     finally:
