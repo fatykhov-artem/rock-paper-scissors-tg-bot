@@ -29,9 +29,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["sh", "-c", "rps-bot-migrate && exec rps-bot"]
+    command: ["rps-bot"]
     init: true
     stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 
 volumes:
   postgres_data:

@@ -69,3 +69,5 @@ desktop.ini
 .vscode/
 *.code-workspace
 PROJECT_V2.md
+docs/RELEASE_READINESS.md
+docs/OPERATIONS.md

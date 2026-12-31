@@ -91,6 +91,19 @@ def test_settings_uses_documented_defaults() -> None:
     assert settings.polling_timeout_seconds == 20
     assert settings.db_pool_min_size == 1
     assert settings.db_pool_max_size == 10
+    assert settings.max_game_players == 20
+    assert settings.unlimited_game_idle_timeout_seconds == 86400
+    assert settings.game_worker_interval_seconds == 1.0
+    assert settings.creating_card_timeout_seconds == 60
+    assert settings.game_create_rate_limit_count == 5
+    assert settings.game_create_rate_limit_window_seconds == 60
+    assert settings.invalid_request_rate_limit_count == 10
+    assert settings.invalid_request_rate_limit_window_seconds == 60
+    assert settings.polling_error_backoff_seconds == 5.0
+    assert settings.inbox_retry_delay_seconds == 5.0
+    assert settings.inbox_max_attempts == 5
+    assert settings.inbox_retention_seconds == 86400
+    assert settings.outbox_max_backoff_seconds == 60
 
 
 @pytest.mark.parametrize(
@@ -104,6 +117,19 @@ def test_settings_uses_documented_defaults() -> None:
         ("polling_timeout_seconds", "0"),
         ("db_pool_min_size", "0"),
         ("db_pool_max_size", "0"),
+        ("max_game_players", "1"),
+        ("unlimited_game_idle_timeout_seconds", "0"),
+        ("game_worker_interval_seconds", "0"),
+        ("creating_card_timeout_seconds", "0"),
+        ("game_create_rate_limit_count", "0"),
+        ("game_create_rate_limit_window_seconds", "0"),
+        ("invalid_request_rate_limit_count", "0"),
+        ("invalid_request_rate_limit_window_seconds", "0"),
+        ("polling_error_backoff_seconds", "0"),
+        ("inbox_retry_delay_seconds", "0"),
+        ("inbox_max_attempts", "0"),
+        ("inbox_retention_seconds", "0"),
+        ("outbox_max_backoff_seconds", "0"),
     ],
 )
 def test_settings_rejects_invalid_values(field: str, value: str) -> None:
@@ -115,6 +141,36 @@ def test_settings_rejects_invalid_values(field: str, value: str) -> None:
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None, **values)
+
+
+def test_settings_loads_operational_reliability_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("BOT_TOKEN", "123456:TEST_TOKEN")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://rps:secret@localhost:5432/rps")
+    monkeypatch.setenv("CREATING_CARD_TIMEOUT_SECONDS", "30")
+    monkeypatch.setenv("GAME_CREATE_RATE_LIMIT_COUNT", "7")
+    monkeypatch.setenv("GAME_CREATE_RATE_LIMIT_WINDOW_SECONDS", "120")
+    monkeypatch.setenv("INVALID_REQUEST_RATE_LIMIT_COUNT", "12")
+    monkeypatch.setenv("INVALID_REQUEST_RATE_LIMIT_WINDOW_SECONDS", "90")
+    monkeypatch.setenv("POLLING_ERROR_BACKOFF_SECONDS", "2.5")
+    monkeypatch.setenv("INBOX_RETRY_DELAY_SECONDS", "1.5")
+    monkeypatch.setenv("INBOX_MAX_ATTEMPTS", "4")
+    monkeypatch.setenv("INBOX_RETENTION_SECONDS", "3600")
+    monkeypatch.setenv("OUTBOX_MAX_BACKOFF_SECONDS", "45")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.creating_card_timeout_seconds == 30
+    assert settings.game_create_rate_limit_count == 7
+    assert settings.game_create_rate_limit_window_seconds == 120
+    assert settings.invalid_request_rate_limit_count == 12
+    assert settings.invalid_request_rate_limit_window_seconds == 90
+    assert settings.polling_error_backoff_seconds == 2.5
+    assert settings.inbox_retry_delay_seconds == 1.5
+    assert settings.inbox_max_attempts == 4
+    assert settings.inbox_retention_seconds == 3600
+    assert settings.outbox_max_backoff_seconds == 45
 
 
 def test_settings_rejects_inverted_pool_bounds() -> None:

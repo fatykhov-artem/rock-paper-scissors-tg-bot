@@ -51,6 +51,10 @@ async def test_error_handler_logs_exception_without_raw_update(caplog) -> None:
     assert "Update id=900" in caplog.text
     assert "Telegram failed" in caplog.text
     assert "raw user text" not in caplog.text
+    record = caplog.records[-1]
+    assert record.event_type == "update_error"  # type: ignore[attr-defined]
+    assert record.update_id == 900  # type: ignore[attr-defined]
+    assert record.error_code == "RuntimeError"  # type: ignore[attr-defined]
 
 
 async def test_error_handler_accepts_update_without_event_type(caplog) -> None:

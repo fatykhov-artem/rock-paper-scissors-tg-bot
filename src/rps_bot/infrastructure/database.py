@@ -6,6 +6,7 @@ from contextlib import suppress
 import asyncpg
 
 from rps_bot.config import Settings
+from rps_bot.observability import log_event
 
 logger = logging.getLogger(__name__)
 
@@ -22,15 +23,29 @@ class Database:
                 min_size=settings.db_pool_min_size,
                 max_size=settings.db_pool_max_size,
             )
-        except Exception:
-            logger.exception("Failed to connect to PostgreSQL")
+        except Exception as exc:
+            log_event(
+                logger,
+                logging.ERROR,
+                "database_connect_failed",
+                "Failed to connect to PostgreSQL",
+                status="error",
+                error_code=type(exc).__name__,
+            )
             raise
 
         database = cls(pool)
         try:
             await database.ping()
-        except Exception:
-            logger.exception("PostgreSQL startup health check failed")
+        except Exception as exc:
+            log_event(
+                logger,
+                logging.ERROR,
+                "database_health_check_failed",
+                "PostgreSQL startup health check failed",
+                status="error",
+                error_code=type(exc).__name__,
+            )
             with suppress(Exception):
                 await database.close()
             raise
@@ -39,10 +54,15 @@ class Database:
                 await database.close()
             raise
 
-        logger.info(
-            "PostgreSQL connection established (pool min=%d, max=%d)",
-            settings.db_pool_min_size,
-            settings.db_pool_max_size,
+        log_event(
+            logger,
+            logging.INFO,
+            "database_connected",
+            "PostgreSQL connection established "
+            f"(pool min={settings.db_pool_min_size}, max={settings.db_pool_max_size})",
+            status="ok",
+            pool_min_size=settings.db_pool_min_size,
+            pool_max_size=settings.db_pool_max_size,
         )
         return database
 
@@ -55,7 +75,17 @@ class Database:
         if self._pool.is_closing():
             return
         await self._pool.close()
-        logger.info("PostgreSQL connection pool closed")
+        log_event(
+            logger,
+            logging.INFO,
+            "database_closed",
+            "PostgreSQL connection pool closed",
+            status="closed",
+        )
+
+    @property
+    def pool(self) -> asyncpg.Pool:
+        return self._pool
 
     @property
     def is_closed(self) -> bool:

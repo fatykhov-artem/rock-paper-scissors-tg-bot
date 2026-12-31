@@ -6,6 +6,12 @@ import sys
 from collections.abc import Iterable
 from datetime import UTC, datetime
 
+_STANDARD_RECORD_ATTRS = frozenset(logging.makeLogRecord({}).__dict__) | {
+    "message",
+    "asctime",
+}
+_CORE_FIELDS = frozenset({"timestamp", "level", "logger", "message", "exception"})
+
 
 class JsonFormatter(logging.Formatter):
     def __init__(self, secrets: Iterable[str] = ()) -> None:
@@ -19,6 +25,17 @@ class JsonFormatter(logging.Formatter):
             value = value.replace(secret, "***")
         return value
 
+    def _sanitize(self, value: object) -> object:
+        if isinstance(value, str):
+            return self._redact(value)
+        if value is None or isinstance(value, (int, float, bool)):
+            return value
+        if isinstance(value, dict):
+            return {str(key): self._sanitize(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple, set)):
+            return [self._sanitize(item) for item in value]
+        return self._redact(str(value))
+
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, object] = {
             "timestamp": datetime.fromtimestamp(record.created, tz=UTC).isoformat(),
@@ -26,6 +43,11 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "message": self._redact(record.getMessage()),
         }
+
+        for key, value in record.__dict__.items():
+            if key in _STANDARD_RECORD_ATTRS or key.startswith("_") or key in _CORE_FIELDS:
+                continue
+            payload[key] = self._sanitize(value)
 
         if isinstance(record.exc_info, tuple):
             payload["exception"] = self._redact(self.formatException(record.exc_info))

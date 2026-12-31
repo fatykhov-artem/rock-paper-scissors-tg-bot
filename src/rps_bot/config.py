@@ -61,6 +61,19 @@ class Settings(DatabaseSettings):
     polling_timeout_seconds: int = 20
     db_pool_min_size: int = 1
     db_pool_max_size: int = 10
+    max_game_players: int = 20
+    unlimited_game_idle_timeout_seconds: int = 86400
+    game_worker_interval_seconds: float = 1.0
+    creating_card_timeout_seconds: int = 60
+    game_create_rate_limit_count: int = 5
+    game_create_rate_limit_window_seconds: int = 60
+    invalid_request_rate_limit_count: int = 10
+    invalid_request_rate_limit_window_seconds: int = 60
+    polling_error_backoff_seconds: float = 5.0
+    inbox_retry_delay_seconds: float = 5.0
+    inbox_max_attempts: int = 5
+    inbox_retention_seconds: int = 86400
+    outbox_max_backoff_seconds: int = 60
 
     @field_validator("bot_token")
     @classmethod
@@ -83,6 +96,58 @@ class Settings(DatabaseSettings):
     def validate_pool_size(cls, value: int) -> int:
         if value < 1:
             raise ValueError("Database pool sizes must be positive")
+        return value
+
+    @field_validator("max_game_players")
+    @classmethod
+    def validate_max_game_players(cls, value: int) -> int:
+        if value < 2:
+            raise ValueError("MAX_GAME_PLAYERS must be at least two")
+        return value
+
+    @field_validator("unlimited_game_idle_timeout_seconds")
+    @classmethod
+    def validate_unlimited_idle_timeout(cls, value: int) -> int:
+        if value < 1:
+            raise ValueError("UNLIMITED_GAME_IDLE_TIMEOUT_SECONDS must be positive")
+        return value
+
+    @field_validator("game_worker_interval_seconds")
+    @classmethod
+    def validate_game_worker_interval(cls, value: float) -> float:
+        if value <= 0:
+            raise ValueError("GAME_WORKER_INTERVAL_SECONDS must be positive")
+        return value
+
+    @field_validator("creating_card_timeout_seconds", "inbox_retention_seconds")
+    @classmethod
+    def validate_positive_seconds(cls, value: int) -> int:
+        if value < 1:
+            raise ValueError("Timeout and retention settings must be positive")
+        return value
+
+    @field_validator(
+        "game_create_rate_limit_count",
+        "game_create_rate_limit_window_seconds",
+        "invalid_request_rate_limit_count",
+        "invalid_request_rate_limit_window_seconds",
+        "inbox_max_attempts",
+        "outbox_max_backoff_seconds",
+    )
+    @classmethod
+    def validate_positive_limits(cls, value: int) -> int:
+        if value < 1:
+            raise ValueError("Rate limit, attempt, and backoff settings must be positive")
+        return value
+
+    @field_validator(
+        "polling_error_backoff_seconds",
+        "inbox_retry_delay_seconds",
+    )
+    @classmethod
+    def validate_positive_backoff(cls, value: float) -> float:
+        if value <= 0:
+            raise ValueError("Backoff settings must be positive")
         return value
 
     @model_validator(mode="after")

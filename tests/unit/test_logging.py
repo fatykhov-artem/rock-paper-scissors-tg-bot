@@ -46,3 +46,22 @@ def test_json_formatter_redacts_message_and_traceback() -> None:
     payload = json.loads(formatted)
     assert "***" in payload["message"]
     assert "***" in payload["exception"]
+
+
+def test_json_formatter_includes_and_redacts_extra_fields() -> None:
+    secret = "123456:EXTRA_SECRET"
+    formatter = JsonFormatter(secrets=(secret,))
+    record = _record("event")
+    record.event_type = "structured_event"
+    record.update_id = 900
+    record.details = {"nested": secret, "count": 2}
+    record.items = [secret]
+
+    formatted = formatter.format(record)
+    payload = json.loads(formatted)
+
+    assert secret not in formatted
+    assert payload["event_type"] == "structured_event"
+    assert payload["update_id"] == 900
+    assert payload["details"] == {"nested": "***", "count": 2}
+    assert payload["items"] == ["***"]

@@ -2,10 +2,18 @@ from __future__ import annotations
 
 import logging
 
+from aiogram.exceptions import TelegramNetworkError, TelegramServerError
 from aiogram.types import ErrorEvent, Update
 from pydantic import ValidationError
 
+from rps_bot.application.update_context import current_update_context
+from rps_bot.observability import error_code
+
 logger = logging.getLogger(__name__)
+
+
+def is_ambiguous_telegram_error(exc: BaseException) -> bool:
+    return isinstance(exc, (TelegramNetworkError, TelegramServerError))
 
 
 def _update_type(update: Update) -> str:
@@ -18,6 +26,16 @@ def _update_type(update: Update) -> str:
 async def handle_telegram_error(event: ErrorEvent) -> None:
     exception = event.exception
     update_type = _update_type(event.update)
+    context = current_update_context()
+    if context is not None and context.update_id == event.update.update_id:
+        context.failure = exception
+    fields = {
+        "event_type": "update_error",
+        "update_id": event.update.update_id,
+        "update_type": update_type,
+        "status": "failed",
+        "error_code": error_code(exception),
+    }
 
     if isinstance(exception, ValidationError):
         errors = exception.errors(
@@ -34,6 +52,7 @@ async def handle_telegram_error(event: ErrorEvent) -> None:
             len(errors),
             first_type,
             first_location,
+            extra=fields,
         )
         return
 
@@ -44,4 +63,5 @@ async def handle_telegram_error(event: ErrorEvent) -> None:
         type(exception).__name__,
         exception,
         exc_info=(type(exception), exception, exception.__traceback__),
+        extra=fields,
     )

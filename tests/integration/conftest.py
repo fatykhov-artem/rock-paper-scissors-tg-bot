@@ -3,11 +3,16 @@ from __future__ import annotations
 import os
 import uuid
 from collections.abc import AsyncIterator
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import asyncpg
 import pytest
 import pytest_asyncio
+
+from rps_bot.infrastructure.migrations import apply_migrations
+
+MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
 
 
 def _with_database(url: str, database: str) -> str:
@@ -34,3 +39,9 @@ async def temporary_database(test_database_url: str) -> AsyncIterator[str]:
     finally:
         await admin.execute(f'DROP DATABASE "{database_name}" WITH (FORCE)')
         await admin.close()
+
+
+@pytest_asyncio.fixture
+async def migrated_database(temporary_database: str) -> str:
+    await apply_migrations(temporary_database, MIGRATIONS_DIR)
+    return temporary_database

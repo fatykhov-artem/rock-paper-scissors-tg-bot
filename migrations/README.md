@@ -10,7 +10,9 @@ Rules:
 - Each migration and its `schema_migrations` insert run in one transaction.
 - Never edit or remove an already applied migration; the runner rejects checksum or missing-file drift.
 - Add a new version instead of changing history.
-- Game tables are intentionally absent at the bootstrap stage.
+- `0001_initial.sql` defines game storage, inbox/outbox, constraints, and indexes.
+- `0002_invited_display_name.sql` stores the invited duel target's display name.
+- `0003_creating_timeout.sql` snapshots the unconfirmed-card creation timeout per game.
 
 Apply migrations from the repository root:
 

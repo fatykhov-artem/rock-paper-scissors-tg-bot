@@ -32,6 +32,7 @@ class RecordingSession(BaseSession):
         *,
         pending_updates: list[Update] | None = None,
         block_send: bool = False,
+        block_edit: bool = False,
     ) -> None:
         super().__init__()
         self.requests: list[TelegramMethod[Any]] = []
@@ -39,9 +40,16 @@ class RecordingSession(BaseSession):
         self.get_updates_started = asyncio.Event()
         self.send_started = asyncio.Event()
         self.release_send = asyncio.Event()
+        self.edit_started = asyncio.Event()
+        self.release_edit = asyncio.Event()
         self._pending_updates = list(pending_updates or [])
         self._block_send = block_send
+        self._block_edit = block_edit
         self._next_message_id = 1000
+        self.message_ids: list[int] = []
+        self.edit_failures: list[Exception] = []
+        self.send_failures: list[Exception] = []
+        self.get_updates_failures: list[Exception] = []
 
     async def make_request(
         self,
@@ -74,6 +82,8 @@ class RecordingSession(BaseSession):
             )
         if isinstance(method, GetUpdates):
             self.get_updates_started.set()
+            if self.get_updates_failures:
+                raise self.get_updates_failures.pop(0)
             if self._pending_updates:
                 pending = self._pending_updates
                 self._pending_updates = []
@@ -83,16 +93,24 @@ class RecordingSession(BaseSession):
                 ]
             await asyncio.Event().wait()
         if isinstance(method, SendMessage):
+            if self.send_failures:
+                raise self.send_failures.pop(0)
             if self._block_send:
                 self.send_started.set()
                 await self.release_send.wait()
             self._next_message_id += 1
+            self.message_ids.append(self._next_message_id)
             return self._message(
                 message_id=self._next_message_id,
                 chat_id=method.chat_id,
                 text=method.text,
             )
         if isinstance(method, EditMessageText):
+            if self.edit_failures:
+                raise self.edit_failures.pop(0)
+            if self._block_edit:
+                self.edit_started.set()
+                await self.release_edit.wait()
             return self._message(
                 message_id=method.message_id or 1,
                 chat_id=method.chat_id or TEST_CHAT_ID,
@@ -129,10 +147,11 @@ class RecordingSession(BaseSession):
 
 def create_test_bot_and_dispatcher(
     session: RecordingSession | None = None,
+    game_service: object | None = None,
 ) -> tuple[Bot, Dispatcher, RecordingSession]:
     session = session or RecordingSession()
     bot = Bot(token=TEST_BOT_TOKEN, session=session)
-    return bot, create_dispatcher(), session
+    return bot, create_dispatcher(game_service), session
 
 
 def make_command_update(
@@ -145,33 +164,60 @@ def make_command_update(
     first_name: str = "Alice",
     last_name: str | None = "<Admin>",
     with_command_entity: bool = True,
+    user_id: int = TEST_USER_ID,
+    message_id: int | None = None,
+    message_thread_id: int | None = None,
+    reply_to_message_id: int | None = None,
+    reply_to_user_id: int | None = 42,
+    reply_to_first_name: str = "Test",
+    reply_to_username: str = "test_bot",
+    reply_to_is_bot: bool = True,
+    reply_to_has_user: bool = True,
 ) -> Update:
     message_text = text or f"/{command}"
     chat: dict[str, Any] = {"id": chat_id, "type": chat_type}
     if chat_type != "private":
         chat["title"] = "Test <Group>"
 
-    payload: dict[str, Any] = {
-        "update_id": update_id,
-        "message": {
-            "message_id": 50 + update_id,
+    message: dict[str, Any] = {
+        "message_id": message_id if message_id is not None else 50 + update_id,
+        "date": int(datetime.now(UTC).timestamp()),
+        "chat": chat,
+        "from": {
+            "id": user_id,
+            "is_bot": False,
+            "first_name": first_name,
+            "last_name": last_name,
+        },
+        "text": message_text,
+    }
+    if message_thread_id is not None:
+        message["message_thread_id"] = message_thread_id
+        message["is_topic_message"] = True
+    if reply_to_message_id is not None:
+        reply: dict[str, Any] = {
+            "message_id": reply_to_message_id,
             "date": int(datetime.now(UTC).timestamp()),
             "chat": chat,
-            "from": {
-                "id": TEST_USER_ID,
-                "is_bot": False,
-                "first_name": first_name,
-                "last_name": last_name,
-            },
-            "text": message_text,
-        },
-    }
+            "text": "Game card",
+        }
+        if reply_to_has_user:
+            target: dict[str, Any] = {
+                "id": reply_to_user_id,
+                "is_bot": reply_to_is_bot,
+                "first_name": reply_to_first_name,
+            }
+            if reply_to_is_bot and reply_to_username:
+                target["username"] = reply_to_username
+            reply["from"] = target
+        message["reply_to_message"] = reply
+    payload: dict[str, Any] = {"update_id": update_id, "message": message}
     if with_command_entity:
         payload["message"]["entities"] = [
             {
                 "type": "bot_command",
                 "offset": 0,
-                "length": len(message_text),
+                "length": len(message_text.split(maxsplit=1)[0]),
             }
         ]
     return Update.model_validate(payload)
@@ -184,11 +230,17 @@ def make_callback_update(
     first_name: str = "Alice",
     last_name: str | None = "<Admin>",
     include_message: bool = True,
+    user_id: int = TEST_USER_ID,
+    chat_id: int = -1001234567890,
+    chat_type: str = "supergroup",
+    message_id: int = 777,
+    message_thread_id: int | None = None,
+    callback_id: str = "callback-1",
 ) -> Update:
     callback_query: dict[str, Any] = {
-        "id": "callback-1",
+        "id": callback_id,
         "from": {
-            "id": TEST_USER_ID,
+            "id": user_id,
             "is_bot": False,
             "first_name": first_name,
             "last_name": last_name,
@@ -197,10 +249,10 @@ def make_callback_update(
         "data": data,
     }
     if include_message:
-        callback_query["message"] = {
-            "message_id": 777,
+        message: dict[str, Any] = {
+            "message_id": message_id,
             "date": int(datetime.now(UTC).timestamp()),
-            "chat": {"id": -1001234567890, "type": "supergroup", "title": "Group"},
+            "chat": {"id": chat_id, "type": chat_type, "title": "Group"},
             "text": "Ping",
             "reply_markup": {
                 "inline_keyboard": [
@@ -213,6 +265,10 @@ def make_callback_update(
                 ]
             },
         }
+        if message_thread_id is not None:
+            message["message_thread_id"] = message_thread_id
+            message["is_topic_message"] = True
+        callback_query["message"] = message
     return Update.model_validate(
         {
             "update_id": update_id,
